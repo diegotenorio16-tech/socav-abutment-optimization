@@ -2,12 +2,12 @@
 
 ## English
 
-**What it is.** Companion software of the manuscript *"Optimal design and reliability of cantilever bridge abutments under scour: Verification of 14 Peruvian abutments"* (in preparation for *CivilEng*, MDPI; not yet submitted, no DOI). The scour depth of each abutment is an **input**, taken from its technical dossier. The software verifies cantilever abutments (AASHTO LRFD and the Peruvian MTC Bridge Manual), minimizes direct cost with GA, PSO and GWO, and estimates the reliability index by Monte Carlo simulation, in a PyQt5 desktop application. It also contains an optional XGBoost module that approximates the scour values computed in the dossiers: a substitute for those formulas, not a predictor of measured scour, described only in the appendix of the manuscript. GECOTRAN research group, School of Civil Engineering, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Peru.
+**What it is.** Companion software of the manuscript *"Optimal design and reliability of cantilever bridge abutments under scour: Verification of 14 Peruvian abutments"* (in preparation for *CivilEng*, MDPI; not yet submitted, no DOI). The scour depth of each abutment is an **input**, taken from its technical dossier. The software verifies cantilever abutments (AASHTO LRFD and the Peruvian MTC Bridge Manual), minimizes direct cost with GA, PSO and GWO, and estimates the reliability index by Monte Carlo simulation, in a PyQt5 desktop application. It also contains an optional XGBoost module that approximates the scour values computed in the dossiers: a substitute for those formulas, not a predictor of measured scour. This module is not part of the results of the manuscript, is not distributed with weights or data, and the design uses the scour computed by formula in each dossier. GECOTRAN research group, School of Civil Engineering, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Peru.
 
 > **Scope.** SOCAV HN is a **research tool**; it does not replace the engineer of record or the hydraulic study.
 
 ### What is NOT included
-- **Data.** The article's data come from technical dossiers and theses of third parties and are not redistributed in this repository because of usage restrictions. Only the software is published. The manuscript's supplementary material carries the model comparison and the runs of the definitive campaign.
+- **Data.** The article's data come from technical dossiers and theses of third parties and are not redistributed in this repository because of usage restrictions. Only the software is published. The manuscript's supplementary material carries the runs of the definitive campaign.
 - The **trained scour model** (`.joblib`) and its real metadata: not published, because it was trained on the third-party data above. `entrenar_modelo_ejemplo.py` builds a **synthetic example** model so the GUI can start.
 - **Reproducibility.** Without the input data of the dossiers, the article's figures cannot be reproduced with this repository. The software can be run and checked only on the synthetic example.
 - Executables or dossier PDFs.
@@ -31,12 +31,12 @@ See `LIMITACIONES_CONOCIDAS.md` and `CITATION.cff` (version 0.1.0). Code license
 
 ## Español
 
-**Qué es.** Software de acompañamiento del artículo *«Diseño óptimo y confiabilidad de estribos de puentes en voladizo con socavación: Verificación de 14 estribos peruanos»* (en preparación para *CivilEng*, MDPI; aún no enviado, sin DOI). La socavación de cada estribo es un **dato de entrada**, tomado de su expediente técnico. El software verifica estribos en voladizo (AASHTO LRFD y Manual de Puentes del MTC), minimiza el costo directo con GA, PSO y GWO y estima el índice de confiabilidad por simulación de Monte Carlo, en una aplicación de escritorio PyQt5. Incluye además un módulo opcional XGBoost que aproxima la socavación calculada en los expedientes: es un sustituto de esas fórmulas, no un predictor de socavación medida, y en el artículo solo se describe en el apéndice. Grupo de investigación GECOTRAN, Escuela Profesional de Ingeniería Civil, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Perú.
+**Qué es.** Software de acompañamiento del artículo *«Diseño óptimo y confiabilidad de estribos de puentes en voladizo con socavación: Verificación de 14 estribos peruanos»* (en preparación para *CivilEng*, MDPI; aún no enviado, sin DOI). La socavación de cada estribo es un **dato de entrada**, tomado de su expediente técnico. El software verifica estribos en voladizo (AASHTO LRFD y Manual de Puentes del MTC), minimiza el costo directo con GA, PSO y GWO y estima el índice de confiabilidad por simulación de Monte Carlo, en una aplicación de escritorio PyQt5. Incluye además un módulo opcional XGBoost que aproxima la socavación calculada en los expedientes: es un sustituto de esas fórmulas, no un predictor de socavación medida. Este módulo no forma parte de los resultados del artículo, no se distribuye con pesos ni datos, y el diseño usa la socavación calculada por fórmula en cada expediente. Grupo de investigación GECOTRAN, Escuela Profesional de Ingeniería Civil, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Perú.
 
 > **Alcance.** SOCAV HN es una **herramienta de investigación**. No sustituye el cálculo ni la revisión de un ingeniero responsable, ni el estudio hidráulico del puente.
 
 ### Qué NO se incluye
-- **Datos.** Los datos del artículo provienen de expedientes técnicos y tesis de terceros y no se redistribuyen en este repositorio por restricciones de uso. Solo se publica el software. El material suplementario del artículo lleva la comparación del modelo y las corridas de la campaña definitiva.
+- **Datos.** Los datos del artículo provienen de expedientes técnicos y tesis de terceros y no se redistribuyen en este repositorio por restricciones de uso. Solo se publica el software. El material suplementario del artículo lleva las corridas de la campaña definitiva.
 - **Modelo entrenado** del módulo de socavación (`.joblib`) y sus metadatos reales: no se publican, porque se entrenó con los datos de terceros indicados arriba. Se incluye `entrenar_modelo_ejemplo.py`, que genera un modelo de **ejemplo sintético** para que la interfaz arranque.
 - Ejecutables ni PDF de expedientes.
 - **Reproducibilidad.** Sin los datos de entrada de los expedientes, las cifras del artículo no se pueden reproducir con este repositorio. El software solo se puede ejecutar y comprobar con el caso sintético.
@@ -47,7 +47,7 @@ Se incluye un **caso de ejemplo sintético** `code/socav_hn/backend/motor/datos_
 ```
 code/
   socav_hn/        software de escritorio: backend/motor (motor del estribo, GA, PSO, GWO, confiabilidad,
-                   datos_ejemplo.py), backend/orquestador.py, core/, core_socavacion/ (predicción), ui/ (PyQt5),
+                   datos_ejemplo.py), backend/orquestador.py, core/, core_socavacion/ (módulo opcional de predicción, fuera de los resultados del artículo), ui/ (PyQt5),
                    modelo_socavacion/entrenar_modelo_ejemplo.py, ejemplo_verificar.py
   analysis/        scripts de la campaña y de las pruebas del artículo (requieren los datos de los expedientes; ver LEEME_ANALISIS.md)
 requirements.txt  LIMITACIONES_CONOCIDAS.md  CITATION.cff  LICENSE
@@ -81,4 +81,4 @@ Ver `LIMITACIONES_CONOCIDAS.md`. En resumen: el motor no verifica estabilidad gl
 Ver `CITATION.cff` (versión 0.1.0). Hasta que exista el DOI del artículo, citar este repositorio (2026). Licencia del código: MIT (`LICENSE`).
 
 ### Disponibilidad de datos
-Los datos proceden de expedientes técnicos y tesis de terceros y no se redistribuyen por restricciones de uso; solo se publica el software. El material suplementario del artículo lleva la comparación del modelo y las corridas de la campaña definitiva. Contacto: a través del autor de correspondencia del artículo.
+Los datos proceden de expedientes técnicos y tesis de terceros y no se redistribuyen por restricciones de uso; solo se publica el software. El material suplementario del artículo lleva las corridas de la campaña definitiva. Contacto: a través del autor de correspondencia del artículo.

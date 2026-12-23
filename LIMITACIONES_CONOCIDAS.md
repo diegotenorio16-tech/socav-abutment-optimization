@@ -1,15 +1,16 @@
 # Limitaciones conocidas
 
 ## Datos y reproducibilidad
-- **Este repositorio no incluye datos de expedientes ni el modelo de socavación entrenado.** Solo trae un caso de ejemplo sintético (`datos_ejemplo.py`) y un script que genera un modelo de socavación sintético. Las cifras del artículo (por ejemplo R² por puente ≈ 0,45 del modelo de socavación) se obtienen con la base completa, que son datos de terceros y no se redistribuyen; con el ejemplo sintético no se reproducen y cualquier métrica sobre él carece de significado.
+- **Este repositorio no incluye datos de expedientes ni el modelo de socavación entrenado.** Solo trae un caso de ejemplo sintético (`datos_ejemplo.py`) y un script que genera un modelo de socavación sintético. Las cifras del artículo se obtienen con la base completa, que son datos de terceros y no se redistribuyen; con el ejemplo sintético no se reproducen y cualquier métrica sobre él carece de significado.
 - **Sin los datos de entrada de los expedientes, las cifras del artículo no se reproducen con este repositorio.** Solo se publica el software; el modelo entrenado tampoco se publica.
 - Los scripts de `code/analysis/` requieren los datos de los expedientes y solo se comprobaron por compilación. Las tablas auxiliares que relacionan los casos con sus fuentes (y los precios unitarios de los expedientes) se leen de una carpeta externa indicada por `SOCAV_DATOS_EXTERNOS`, que no se publica.
 - Los precios unitarios por defecto del software son ilustrativos y no corresponden a ningún presupuesto.
 
-## Modelo de socavación (módulo de predicción)
-- El modelo del artículo se entrenó con una base pequeña de estribos de expedientes peruanos; validación dejando fuera un puente por vez (LOBO), con desempeño moderado. Los estribos de un mismo puente están correlacionados, de modo que el tamaño efectivo de la muestra es menor que el número de filas.
-- En una parte de los estribos de esa base la longitud registrada es el ancho efectivo del cauce y no la del estribo: la importancia de L'/ya no es un efecto físico de la longitud. Pocos estribos están en lecho cohesivo.
-- Con datos extranjeros (USGS y de laboratorio) el modelo no transfiere.
+## Módulo opcional de predicción de socavación
+- Este módulo es opcional, no forma parte de los resultados del artículo y no se distribuye con pesos ni datos. El diseño del artículo usa la socavación calculada por fórmula en cada expediente.
+- No se dispone de socavación medida en los puentes estudiados. Todo modelo aprendido a partir de socavación calculada reproduce la fórmula con que se calculó y no valida la predicción de la socavación real.
+- Los estribos de un mismo puente están correlacionados, de modo que el tamaño efectivo de la muestra es menor que el número de filas. En una parte de los estribos la longitud registrada es el ancho efectivo del cauce y no la del estribo, y pocos están en lecho cohesivo.
+- Con datos extranjeros (USGS y de laboratorio) el módulo no transfiere.
 - El diseño acepta la socavación de cada expediente o la que el usuario ingrese.
 - El modelo de ejemplo sintético que genera `entrenar_modelo_ejemplo.py` no tiene validez ingenieril.
 
