@@ -3,37 +3,25 @@
 ui/main_window.py
 Ventana principal UNICA de SOCAV HN.
 
-REESTRUCTURACION  (criterio de diseno, segundo cambio
-sobre la fusion SOCAV HN): las 7 pantallas que antes se navegaban con una
-barra de botones HORIZONTAL arriba (ver git history / versiones previas de
-este archivo) ahora se organizan en 4 PASOS principales navegados con una
-barra lateral IZQUIERDA con icono + numero, inspirada en el espiritu
-visual (no el contenido ni los iconos) de una barra lateral de
-"pasos numerados":
+Ventana principal UNICA. Los pasos se navegan con una barra lateral
+IZQUIERDA con icono + numero (4 pasos):
 
-  1. Proyecto              (pantalla_proyecto.py)     [NUEVO] -- ubicacion
+  1. Proyecto              (pantalla_proyecto.py)  -- ubicacion
      (Depto/Prov/Distrito -> Zona E.030 referencial, via core/zonificacion.py)
      + nombre del proyecto/puente.
-  2. Socavación             (pantalla_prediccion.py)  -- FUNCIONAL (Modulo A)
-     prediccion ds/h, XGBoost+PSO.
-  3. Diseño del estribo     (pantalla_entrada.py)     -- FUNCIONAL (Modulo B)
-     geometria/suelo/relleno-beta-theta-sismo/cargas; recibe el ds/h del
-     Paso 2 automaticamente (scour).
-  4. Optimización           (QTabWidget)              -- FUNCIONAL (QThread)
-     pestaña "Resultados" = pantalla_optimizacion.py (GA/PSO/GWO); las 4
-     pantallas que aun son PLACEHOLDER (Confiabilidad, Comparación,
-     Diagrama del estribo, Exportar PDF) viven aqui como pestañas
-     adicionales del mismo Paso 4, tal como permitio el proyecto ("pueden quedar
-     como sub-pestañas dentro del paso 4").
+  2. Diseño del estribo     (pantalla_entrada.py)   -- geometria/suelo/
+     relleno-beta-theta-sismo/cargas. La socavacion entra como dato: la
+     local se calcula con la formula del expediente (Froehlich, HIRE,
+     Artamonov, etc.) y se ingresa a mano; la total = general + local.
+  3. Optimización           (QTabWidget)            -- FUNCIONAL (QThread)
+     pestaña "Resultados" = pantalla_optimizacion.py (GA/PSO/GWO); las
+     pestañas Confiabilidad, Comparación, Diagrama del estribo, Exportar PDF
+     y Verificación de diseño viven aqui como pestañas del mismo paso.
+  4. Estribo optimizado     -- compara el optimo con el diseño de referencia.
 
-El ORDEN de los 4 pasos principales (Proyecto -> Socavación -> Estribo ->
-Optimización) es ESTRICTO, criterio de diseno. La logica de
-integracion ds/h -> scour, y el flujo entrada -> optimizacion, NO
-cambiaron: solo cambio el contenedor de navegacion (de QPushButton
-horizontal con QButtonGroup a una lista de botones verticales en una barra
-lateral, misma paleta UI_COLORS, estilos nuevos definidos en este archivo
-sin tocar ui/styles.py ya que esa es la hoja de estilos COMPARTIDA con el
-resto de widgets).
+El ORDEN de los pasos (Proyecto -> Estribo -> Optimización -> Estribo
+optimizado) es ESTRICTO. La hoja de estilos compartida (ui/styles.py) no se
+toca.
 """
 from __future__ import annotations
 
@@ -52,7 +40,6 @@ from config import APP_NAME, MODULO_NOMBRE, UI_COLORS
 from ui.diagrama_estribo import DiagramaEstribo
 from ui.iconos import icono, pixmap_logo
 from ui.pantalla_proyecto import PantallaProyecto
-from ui.pantalla_prediccion import PantallaPrediccion
 from ui.pantalla_entrada import PantallaEntrada
 from ui.pantalla_optimizacion import PantallaOptimizacion
 from ui.pantallas_paso4 import PantallaComparacion, PantallaConfiabilidad, PantallaExportarPDF
@@ -85,10 +72,10 @@ Modulo B):
 - Tabla de dimensiones (B, Lp, D, tinf, tsup, hc, ov, hdent) y costo:
   diseño del expediente real (MURO_DER_EXP / MURO_IZQ_EXP / DER / IZQ en
   backend/motor/datos_ejemplo.py) vs. el óptimo GA/PSO/GWO ya calculado en
-  la pestaña "Resultados" de este mismo Paso 4.
+  la pestaña "Resultados" de este mismo Paso 3.
 - Beta del diseño real (correr backend.motor.confiabilidad.betas() sobre la
   geometría real del expediente, no la óptima) vs. beta del óptimo.
-- Solo se activa si el usuario cargó "Cargar caso ejemplo" en el Paso 3
+- Solo se activa si el usuario cargó "Cargar caso ejemplo" en el Paso 2
   (datos reales disponibles) o ingresó manualmente una geometría real a
   comparar.
 """
@@ -102,7 +89,7 @@ Excel de ejemplo. Se actualiza sola, con la geometria
 OPTIMA, cada vez que termina una corrida en la pestaña "Resultados" (senal
 PantallaOptimizacion.resultado_listo); antes de la primera corrida muestra
 la geometria de referencia/semilla del caso (igual criterio que el estado
-"vacio" de ui/diagrama_socavacion.py en el Paso 2).
+"vacio" de ui/diagrama_socavacion.py).
 
 Pendiente (documentado, no implementado por tiempo):
 
@@ -118,7 +105,7 @@ Pendiente (documentado, no implementado por tiempo):
   nota de la Pantalla 3) no se representan con la inclinacion real: el
   dibujo asume paramento vertical (theta=90) como en ejemplo.
 - Tomar como entrada el dict `mejor_diseno` que ya devuelve
-  ejecutar_optimizacion() (la pestaña "Resultados" de este Paso 4 ya lo
+  ejecutar_optimizacion() (la pestaña "Resultados" de este Paso 3 ya lo
   tiene disponible en self._ultimo_resultado tras una corrida).
 """
 
@@ -126,25 +113,20 @@ PENDIENTE_PDF = """\
 Pendiente para completar esta pestaña (Fase 5 del plan, heredado del
 Modulo B):
 
-- core/reporte.py (reportlab) PROPIO del estribo (distinto del
-  core_socavacion/reporte.py que ya exporta el PDF del Paso 2
-  "Socavación"): entradas del caso, resultados de la optimización
+- core/reporte_estribo.py (reportlab) PROPIO del estribo: entradas del caso, resultados de la optimización
   (dimensiones, costo, DC ratios), confiabilidad (beta vs. beta objetivo),
   comparación vs. real si existe, y las advertencias de core/validador.py.
-- Botón "Exportar reporte PDF" con QFileDialog.getSaveFileName(), igual
-  patrón que ui/pantalla_prediccion.py::exportar_pdf().
-- Idealmente: un reporte COMBINADO (socavación + estribo) cuando el caso
-  vino de una predicción del Paso 2, para que el documento final muestre
-  la trazabilidad completa ds/h -> diseño óptimo.
+- Botón "Exportar reporte PDF" con QFileDialog.getSaveFileName().
 """
 
 
 class MainWindow(QMainWindow):
     """Flujo (ESTRICTO en este orden): 1. Proyecto (ubicación/contexto)
-    -> 2. Socavación (predicción ds/h) [pasa automático a scour] ->
-    3. Diseño del estribo (entrada de datos) -> 4. Optimización (ejecutar
-    GA/PSO/GWO -> Resultados, y las pestañas Confiabilidad / Comparación /
-    Diagrama / Exportar PDF, aun placeholders)."""
+    -> 2. Diseño del estribo (entrada de datos; la socavación local se
+    ingresa calculada con la fórmula del expediente) -> 3. Optimización
+    (ejecutar GA/PSO/GWO -> Resultados, y las pestañas Confiabilidad /
+    Comparación / Diagrama / Exportar PDF / Verificación) -> 4. Estribo
+    optimizado (óptimo vs. referencia)."""
 
     PASOS = [
         # (numero, icono (nombre en ui/iconos.py), etiqueta, clave)
@@ -152,15 +134,13 @@ class MainWindow(QMainWindow):
         # el modo 3 es la biblioteca de casos de validacion.
         (None, "proyecto", "Inicio: elegir modo", "inicio"),
         (1, "proyecto", "Proyecto", "proyecto"),
-        (2, "socavacion", "Socavación", "socavacion"),
-        (3, "estribo", "Diseño del estribo", "estribo"),
-        (4, "optimizacion", "Optimización", "optimizacion"),
-        # Paso 5 ( criterio de diseno, confirmado varias
-        # veces): comparar el estribo con las dimensiones OPTIMAS (resultado
-        # de la optimizacion del Paso 4) contra el estribo REAL del
+        (2, "estribo", "Diseño del estribo", "estribo"),
+        (3, "optimizacion", "Optimización", "optimizacion"),
+        # Paso 4: comparar el estribo con las dimensiones OPTIMAS (resultado
+        # de la optimizacion del Paso 3) contra el estribo REAL del
         # expediente de ejemplo -- por ahora solo contra ejemplo, el unico
         # expediente con datos geometricos reales completos.
-        (5, "comparacion", "Estribo optimizado", "estribo_optimizado"),
+        (4, "comparacion", "Estribo optimizado", "estribo_optimizado"),
         (None, "confiabilidad", "Casos de validación", "biblioteca"),
     ]
 
@@ -213,10 +193,9 @@ class MainWindow(QMainWindow):
         # Ver ui/ayuda.py para el contenido completo por pantalla.
         etiquetas_ayuda = {
             "proyecto": "Paso 1: Proyecto",
-            "socavacion": "Paso 2: Socavación",
-            "estribo": "Paso 3: Diseño del estribo",
-            "optimizacion": "Paso 4: Optimización",
-            "estribo_optimizado": "Paso 5: Estribo optimizado",
+            "estribo": "Paso 2: Diseño del estribo",
+            "optimizacion": "Paso 3: Optimización",
+            "estribo_optimizado": "Paso 4: Estribo optimizado",
         }
         for clave, etiqueta in etiquetas_ayuda.items():
             act = QAction(f"Ayuda del {etiqueta}...", self)
@@ -258,7 +237,7 @@ class MainWindow(QMainWindow):
 
         izq = QVBoxLayout()
         izq.setSpacing(0)
-        titulo = QLabel(f"{MODULO_NOMBRE}: XGBoost+PSO y GA/PSO/GWO")
+        titulo = QLabel(f"{MODULO_NOMBRE}: GA/PSO/GWO")
         titulo.setStyleSheet(
             "color: #FFFFFF; background: transparent;"
             "font-family: Arial; font-size: 12pt; font-weight: bold;"
@@ -334,9 +313,9 @@ class MainWindow(QMainWindow):
         v.addStretch(1)
 
         nota = QLabel(
-            "Tres modos (ver Inicio): diseñar, verificar o casos de validación. Pasos 1→5 en orden. Las pestañas Resultados, Confiabilidad, "
-            "Comparación, Diagrama y Exportar PDF están dentro del Paso 4 "
-            "\"Optimización\". El Paso 5 \"Estribo optimizado\" compara el "
+            "Tres modos (ver Inicio): diseñar, verificar o casos de validación. Pasos 1→4 en orden. Las pestañas Resultados, Confiabilidad, "
+            "Comparación, Diagrama y Exportar PDF están dentro del Paso 3 "
+            "\"Optimización\". El Paso 4 \"Estribo optimizado\" compara el "
             "resultado con el diseño de referencia del propio caso (para "
             "ejemplo, el estribo real del expediente)."
         )
@@ -350,11 +329,10 @@ class MainWindow(QMainWindow):
     # ---------- Pasos / pantallas ----------
     def _agregar_pasos(self) -> None:
         self.pantalla_proyecto = PantallaProyecto()
-        self.pantalla_prediccion = PantallaPrediccion()
         self.pantalla_entrada = PantallaEntrada()
         self.pantalla_optimizacion = PantallaOptimizacion()
-        # Enlaza el panel "Costos unitarios (S/)" -- ahora vive en el Paso 4
-        # (ui/pantalla_optimizacion.py) -- con el Paso 3 (criterio de diseno,
+        # Enlaza el panel "Costos unitarios (S/)" -- ahora vive en el Paso 3
+        # (ui/pantalla_optimizacion.py) -- con el Paso 2 (criterio de diseno,
         # ), para que construir_caso() siga pudiendo leer/escribir
         # esos valores aunque el widget ya no este en esta misma pantalla.
         self.pantalla_entrada.conectar_panel_optimizacion(self.pantalla_optimizacion)
@@ -369,7 +347,7 @@ class MainWindow(QMainWindow):
         # Funcion complementaria: verificar un diseño existente
         self.pantalla_verificacion = PantallaVerificacion()
 
-        # ---- Paso 4 "Optimización": pestañas (Resultados + 4 placeholders) ----
+        # ---- Paso 3 "Optimización": pestañas (Resultados + 4 placeholders) ----
         self.tabs_optimizacion = QTabWidget()
         self.tabs_optimizacion.setIconSize(QSize(16, 16))
         self.tabs_optimizacion.addTab(self.pantalla_optimizacion, icono("resultados", size=16), "Resultados")
@@ -380,7 +358,7 @@ class MainWindow(QMainWindow):
         self.tabs_optimizacion.addTab(self.pantalla_verificacion, icono("confiabilidad", size=16),
                                       "Verificación de diseño")
 
-        # Contenedor del Paso 4 con un encabezado FIJO que siempre muestra
+        # Contenedor del Paso 3 con un encabezado FIJO que siempre muestra
         # cual estribo se esta calculando (Derecho/Izquierdo) -- requisito de
         # el proyecto  que nunca quede ambiguo, en ninguna pestaña de
         # este paso, cual de los dos estribos corresponde al resultado.
@@ -388,7 +366,7 @@ class MainWindow(QMainWindow):
         v4 = QVBoxLayout(paso4)
         v4.setContentsMargins(0, 0, 0, 0)
         v4.setSpacing(4)
-        self.lbl_estribo_actual = QLabel("Estribo en cálculo: sin elegir (elíjalo en el Paso 3)")
+        self.lbl_estribo_actual = QLabel("Estribo en cálculo: sin elegir (elíjalo en el Paso 2)")
         self.lbl_estribo_actual.setObjectName("subtitle")
         self.lbl_estribo_actual.setStyleSheet(
             f"color: {UI_COLORS['accent_3']}; font-weight: bold; font-size: 11pt; "
@@ -406,7 +384,6 @@ class MainWindow(QMainWindow):
         orden = [
             ("inicio", self.pantalla_inicio),
             ("proyecto", self.pantalla_proyecto),
-            ("socavacion", self.pantalla_prediccion),
             ("estribo", self.pantalla_entrada),
             ("optimizacion", paso4),
             ("estribo_optimizado", self.pantalla_estribo_optimizado),
@@ -415,10 +392,6 @@ class MainWindow(QMainWindow):
         for clave, widget in orden:
             self._indices[clave] = self.stack.addWidget(widget)
 
-        # ---- INTEGRACION CLAVE: ds/h (Paso 2) -> scour (Paso 3) ----
-        self.pantalla_prediccion.prediccion_lista.connect(self._on_prediccion_lista)
-        #  ds/h -> metros con el tirante del Paso 3, y de vuelta al Paso 2
-        self.pantalla_entrada.socavacion_convertida.connect(self._on_socavacion_convertida)
         self.pantalla_entrada.solicitar_optimizacion.connect(self._on_solicitar_optimizacion)
         self.pantalla_entrada.solicitar_verificacion.connect(self._on_solicitar_verificacion)
         self.pantalla_verificacion.optimizar_desde_aqui.connect(self.pantalla_entrada._on_ejecutar)
@@ -443,19 +416,14 @@ class MainWindow(QMainWindow):
 
         # ---- Punto 5c: un solo nombre de proyecto ----
         # El nombre del Paso 1 se copia al Paso 2 ("Nombre del proyecto /
-        # puente") y al Paso 3 ("Nombre del proyecto / puente" del caso).
+        # puente" del caso).
         self.pantalla_proyecto.txt_proyecto.textChanged.connect(self._on_nombre_proyecto)
-        # ---- y un solo estribo: Paso 2 "Estribo evaluado" <-> Paso 3
-        # "Estribo que se está diseñando", sincronizados en ambos sentidos.
-        self._sincronizando_lado = False
-        self.pantalla_prediccion.combo_estribo.currentIndexChanged.connect(self._on_lado_paso2)
-        self.pantalla_entrada.combo_lado_estribo.currentIndexChanged.connect(self._on_lado_paso3)
 
         # NOTA: el dibujo "Vista
         # previa de geometria" que antes se replicaba en el Paso 1 (conectado
         # aqui a PantallaEntrada.geometria_referencia_cambiada) se QUITO de
         # ui/pantalla_proyecto.py -- el proyecto decidio que ese diagrama solo debe
-        # aparecer en el Paso 3 "Diseño del estribo" (ui/pantalla_entrada.py),
+        # aparecer en el Paso 2 "Diseño del estribo" (ui/pantalla_entrada.py),
         # que es donde viven los campos de geometria que lo alimentan; en el
         # Paso 1 resultaba confuso porque siempre mostraba los mismos valores
         # semilla sin relacion clara con lo que el usuario ingresa despues.
@@ -463,30 +431,9 @@ class MainWindow(QMainWindow):
 
     # ---------- Sincronizacion de nombre y lado (punto 5c) ----------
     def _on_nombre_proyecto(self, texto: str) -> None:
-        self.pantalla_prediccion.establecer_nombre_proyecto(texto.strip())
         self.pantalla_entrada.establecer_nombre_proyecto(texto)
 
-    def _copiar_lado(self, combo_destino, lado) -> None:
-        if self._sincronizando_lado or not lado:
-            return
-        idx = combo_destino.findData(lado)
-        if idx < 0 or idx == combo_destino.currentIndex():
-            return
-        self._sincronizando_lado = True
-        try:
-            combo_destino.setCurrentIndex(idx)
-        finally:
-            self._sincronizando_lado = False
-
-    def _on_lado_paso2(self, _idx: int) -> None:
-        self._copiar_lado(self.pantalla_entrada.combo_lado_estribo,
-                          self.pantalla_prediccion.combo_estribo.currentData())
-
-    def _on_lado_paso3(self, _idx: int) -> None:
-        self._copiar_lado(self.pantalla_prediccion.combo_estribo,
-                          self.pantalla_entrada.combo_lado_estribo.currentData())
-
-    # ---------- "Volver a optimizar" (Paso 4) ----------
+    # ---------- "Volver a optimizar" (Paso 3) ----------
     def _on_volver_a_optimizar(self, algoritmo: str) -> None:
         pe = self.pantalla_entrada
         idx = pe.combo_algoritmo.findData(algoritmo)
@@ -495,12 +442,12 @@ class MainWindow(QMainWindow):
         if not pe.combo_lado_estribo.currentData():
             QMessageBox.warning(
                 self, "Falta elegir el estribo",
-                "Elija \"Derecho\" o \"Izquierdo\" en el Paso 3 antes de volver a optimizar.")
+                "Elija \"Derecho\" o \"Izquierdo\" en el Paso 2 antes de volver a optimizar.")
             self._mostrar("estribo")
             return
         pe._on_ejecutar()
 
-    # ---------- Pestaña "Diagrama del estribo" (Paso 4) ----------
+    # ---------- Pestaña "Diagrama del estribo" (Paso 3) ----------
     def _build_pantalla_diagrama_estribo(self) -> QWidget:
         contenedor = QWidget()
         v = QVBoxLayout(contenedor)
@@ -513,7 +460,7 @@ class MainWindow(QMainWindow):
             "pantalla t_sup/t_inf, zapata con punta/talón, B, D, H. Se actualiza "
             "sola con la geometría ÓPTIMA cada vez que termina una corrida en la "
             "pestaña \"Resultados\" de este mismo paso. Ver menú Ayuda → "
-            "\"Paso 4: Optimización\" para más detalle."
+            "\"Paso 3: Optimización\" para más detalle."
         )
         v.addWidget(nota)
         self.diagrama_estribo = DiagramaEstribo()
@@ -531,13 +478,13 @@ class MainWindow(QMainWindow):
         self.diagrama_estribo.actualizar(params, titulo=titulo)
         self._actualizar_paso5_estribo_optimizado(params, lado, titulo, caso=caso, resultado=resultado)
 
-    # ---------- Pantalla "Estribo optimizado" (Paso 5) ----------
+    # ---------- Pantalla "Estribo optimizado" (Paso 4) ----------
     def _build_pantalla_estribo_optimizado(self) -> QWidget:
-        """Paso 5: compara, lado a lado, el estribo con las dimensiones
+        """Paso 4: compara, lado a lado, el estribo con las dimensiones
         OPTIMAS encontradas por el algoritmo (mismos valores que la pestaña
-        "Diagrama del estribo" del Paso 4) contra el estribo REAL tal como
+        "Diagrama del estribo" del Paso 3) contra el estribo REAL tal como
         esta en el expediente de ejemplo (backend/motor/datos_ejemplo.py,
-        DER/IZQ segun el lado elegido en el Paso 3). requisito de
+        DER/IZQ segun el lado elegido en el Paso 2). requisito de
         el proyecto, confirmado varias veces: la comparacion es SOLO contra
         ejemplo por ahora -- es el unico expediente con datos geometricos
         reales completos."""
@@ -548,10 +495,10 @@ class MainWindow(QMainWindow):
 
         #  la referencia ya NO es siempre
         # ejemplo. Es el diseño de referencia del PROPIO caso (las
-        # dimensiones del Paso 3), evaluado con el mismo motor. Para
+        # dimensiones del Paso 2), evaluado con el mismo motor. Para
         # ejemplo esas dimensiones son las del expediente (validacion).
         self.lbl_titulo_p5 = QLabel(
-            "Óptimo vs. diseño de referencia ingresado en el Paso 3 "
+            "Óptimo vs. diseño de referencia ingresado en el Paso 2 "
             "(los dos dibujos están a la misma escala)."
         )
         nota = self.lbl_titulo_p5
@@ -560,7 +507,7 @@ class MainWindow(QMainWindow):
         nota.setToolTip(
             "Izquierda: dimensiones ÓPTIMAS encontradas por GA/PSO/GWO. "
             "Derecha: el diseño de referencia del propio caso (las "
-            "dimensiones B, Lp, D, t_sup, t_inf, etc. escritas en el Paso 3), "
+            "dimensiones B, Lp, D, t_sup, t_inf, etc. escritas en el Paso 2), "
             "evaluado con el mismo motor, los mismos precios unitarios y las "
             "mismas verificaciones. Si se cargó el caso ejemplo, la "
             "referencia es el estribo real del expediente (validación)."
@@ -579,7 +526,7 @@ class MainWindow(QMainWindow):
         pv_opt.addWidget(self.lbl_opt_p5_resumen)
         cuerpo.addWidget(panel_opt, stretch=1)
 
-        panel_real = QGroupBox("Diseño de referencia (Paso 3)")
+        panel_real = QGroupBox("Diseño de referencia (Paso 2)")
         self.panel_real_p5 = panel_real
         pv_real = QVBoxLayout(panel_real)
         self.diagrama_real_p5 = DiagramaEstribo()
@@ -588,8 +535,8 @@ class MainWindow(QMainWindow):
         self.lbl_real_p5_resumen.setTextFormat(Qt.RichText)
         self.lbl_real_p5_no_disponible = QLabel(
             "Todavía no hay nada que comparar: elija el estribo "
-            "(Derecho/Izquierdo) en el Paso 3 y ejecute la optimización en "
-            "el Paso 4."
+            "(Derecho/Izquierdo) en el Paso 2 y ejecute la optimización en "
+            "el Paso 3."
         )
         self.lbl_real_p5_no_disponible.setWordWrap(True)
         self.lbl_real_p5_no_disponible.setAlignment(Qt.AlignCenter)
@@ -692,7 +639,7 @@ class MainWindow(QMainWindow):
             else:
                 self.lbl_opt_p5_resumen.setText(
                     f"<span style='color:{C['danger']}'><b>El óptimo no cumple</b></span> "
-                    f"(violación = {resultado.get('violacion', 0):.4g}); revise el Paso 4."
+                    f"(violación = {resultado.get('violacion', 0):.4g}); revise el Paso 3."
                 )
 
         if lado in ("Derecho", "Izquierdo") and caso is not None:
@@ -708,12 +655,12 @@ class MainWindow(QMainWindow):
                 titulo_ref = f"Real (expediente {validacion}): Estribo {lado}"
             else:
                 self.lbl_titulo_p5.setText(
-                    "Óptimo vs. diseño de referencia ingresado en el Paso 3. "
+                    "Óptimo vs. diseño de referencia ingresado en el Paso 2. "
                     "Los dos dibujos están a la misma escala."
                 )
-                self.panel_real_p5.setTitle("Diseño de referencia (Paso 3)")
-                titulo_ref = f"Referencia del Paso 3: Estribo {lado} · \"{caso.nombre}\""
-            datos_ref = dict(caso.a_dict())   # incluye hc/ov/h_dent opcionales del Paso 3 (0 = no tiene)
+                self.panel_real_p5.setTitle("Diseño de referencia (Paso 2)")
+                titulo_ref = f"Referencia del Paso 2: Estribo {lado} · \"{caso.nombre}\""
+            datos_ref = dict(caso.a_dict())   # incluye hc/ov/h_dent opcionales del Paso 2 (0 = no tiene)
             self.diagrama_real_p5.actualizar(datos_ref, titulo=titulo_ref)
             try:
                 ev = _orq.evaluar_diseno_referencia(caso)
@@ -767,7 +714,7 @@ class MainWindow(QMainWindow):
             self.lbl_real_p5_no_disponible.setText(
                 "No hay diseño de referencia para comparar: el estribo "
                 f"\"{lado}\" no corresponde a Derecho/Izquierdo (elija uno "
-                "en el Paso 3)."
+                "en el Paso 2)."
             )
             self.lbl_real_p5_no_disponible.show()
 
@@ -778,14 +725,14 @@ class MainWindow(QMainWindow):
             self.pantalla_entrada.cargar_caso_practico()
             self._mostrar("estribo")
             self.lbl_estado.setText("Caso práctico de ejemplo cargado: presione \"Ejecutar optimización\" (Normal) o, "
-                                    "en el Paso 4 → Comparación, \"Comparar los tres algoritmos\".")
+                                    "en el Paso 3 → Comparación, \"Comparar los tres algoritmos\".")
             return
         if modo == "disenar":
             # caso nuevo, sin referencias a ningun expediente
             self.pantalla_entrada._cargar_caso(CasoDiseno())
             self.pantalla_entrada.aplicar_modo("disenar")
             self._mostrar("proyecto")
-            self.lbl_estado.setText("Modo 1: Diseñar y optimizar. Recorra los Pasos 1 a 5; en el Paso 3 revise "
+            self.lbl_estado.setText("Modo 1: Diseñar y optimizar. Recorra los Pasos 1 a 4; en el Paso 2 revise "
                                     "solo los campos marcados en celeste (datos de su sitio).")
         elif modo == "verificar":
             self.pantalla_entrada._cargar_caso(CasoDiseno())
@@ -806,57 +753,7 @@ class MainWindow(QMainWindow):
         nombre_bonito = next(((f"{n}. {e}" if n else e) for n, _, e, c in self.PASOS if c == clave), clave)
         self.lbl_estado.setText(f"Paso activo: {nombre_bonito}")
 
-    # ---------- Flujo Paso 2 (Socavación) -> Paso 3 (Estribo), paso automatico ----------
-    def _on_prediccion_lista(self, ds_h: float, ds_abs_m: Optional[float], h_m: float,
-                              lado_estribo: str = "") -> None:
-        # Sincroniza tambien el diagrama rio-estribo-socavacion del Paso 1
-        #: ese widget es una
-        # instancia SEPARADA de DiagramaSocavacion (vive en
-        # PantallaProyecto, no en PantallaPrediccion), asi que sin esto se
-        # quedaba siempre en el estado vacio "Presiona 'Predecir ds/h'...",
-        # aunque el usuario ya hubiera predicho en el Paso 2. Tambien se le
-        # pasa `lado_estribo` para que resalte el mismo estribo evaluado.
-        self._lado_ultima_prediccion = lado_estribo or None
-        if hasattr(self.pantalla_proyecto, "diagrama"):
-            self.pantalla_proyecto.diagrama.actualizar(
-                ds_h=ds_h, ds_abs_m=None, h_m=None, lado_estribo=(lado_estribo or None),
-            )
-        if ds_h < 0:
-            # Correccion  (prueba de robustez): un ds/h negativo no
-            # se envia al Paso 3 (el predictor ya lo recorta a 0).
-            self.lbl_estado.setText(
-                f"ds/h = {ds_h:.4f} es negativo (sin sentido físico): NO se envió "
-                "al Paso 3. Revise las variables de entrada del Paso 2."
-            )
-            return
-        #  el Paso 2 ya no pide el tirante h;
-        # se envia el ds/h adoptado y el Paso 3 lo convierte a metros con su
-        # campo "Tirante de agua en el estribo h". El resultado vuelve por
-        # PantallaEntrada.socavacion_convertida -> _on_socavacion_convertida.
-        self.pantalla_entrada.sincronizar_lado_desde_prediccion(lado_estribo)
-        self.pantalla_entrada.establecer_socavacion_relativa(ds_h)
-
-    def _on_socavacion_convertida(self, ds_h: float, ds_m: Optional[float], h_m: float,
-                                  avisos: str = "") -> None:
-        """ el Paso 3 convirtio el ds/h a metros con su tirante."""
-        self.pantalla_prediccion.mostrar_conversion(h_m, ds_m, avisos)
-        if hasattr(self.pantalla_proyecto, "diagrama"):
-            self.pantalla_proyecto.diagrama.actualizar(
-                ds_h=ds_h, ds_abs_m=ds_m, h_m=(h_m if h_m > 0 else None),
-                lado_estribo=getattr(self, "_lado_ultima_prediccion", None),
-            )
-        if ds_m is not None:
-            self.lbl_estado.setText(
-                f"ds/h = {ds_h:.4f} × h = {h_m:.3f} m (Paso 3) → ds = {ds_m:.2f} m en \"Socavación local\" "
-                "del Paso 3 (la total = general + local)."
-            )
-        else:
-            self.lbl_estado.setText(
-                f"ds/h = {ds_h:.4f} enviado al Paso 3, pero falta el \"Tirante de agua en el estribo h\" "
-                "del Paso 3 para expresarlo en metros."
-            )
-
-    # ---------- Flujo Paso 3 (Estribo) -> Paso 4 (Optimización) ----------
+    # ---------- Flujo Paso 2 (Estribo) -> Paso 3 (Optimización) ----------
     def _on_solicitar_optimizacion(self, algoritmo: str, caso) -> None:
         params = self.pantalla_entrada.parametros_algoritmo()
         self._mostrar("optimizacion")
@@ -885,7 +782,7 @@ class MainWindow(QMainWindow):
         if pe._medida:
             seg = sum(pe.segundos_estimados(p, i) or 0 for p, i in ((80, 160), (80, 160), (50, 160)))
         return (f"Tiempo estimado de las tres corridas: ~{texto_duracion(seg)} en esta PC (como máximo)."
-                if seg else "Tiempo estimado: se calcula en el Paso 3 (mida una vez abriendo ese paso).")
+                if seg else "Tiempo estimado: se calcula en el Paso 2 (mida una vez abriendo ese paso).")
 
     def _on_comparar_tres(self) -> None:
         pe = self.pantalla_entrada
@@ -894,7 +791,7 @@ class MainWindow(QMainWindow):
             return
         if not pe.combo_lado_estribo.currentData():
             QMessageBox.warning(self, "Falta elegir el estribo",
-                                "Elija \"Derecho\" o \"Izquierdo\" en el Paso 3 antes de comparar.")
+                                "Elija \"Derecho\" o \"Izquierdo\" en el Paso 2 antes de comparar.")
             self._mostrar("estribo")
             return
         try:
@@ -926,7 +823,7 @@ class MainWindow(QMainWindow):
         self.lbl_estribo_actual.setText(
             f"Verificación de diseño: Estribo {lado} · caso \"{caso.nombre}\" (sin optimizar)"
         )
-        self.lbl_estado.setText("Verificando el diseño del Paso 3...")
+        self.lbl_estado.setText("Verificando el diseño del Paso 2...")
         QApplication.setOverrideCursor(Qt.WaitCursor)
         from core.norma_ui import etiquetar
         from core import envolvente_normas as en
@@ -983,30 +880,25 @@ class MainWindow(QMainWindow):
     def _mostrar_acerca(self) -> None:
         QMessageBox.information(
             self, "Acerca de",
-            f"{APP_NAME}: Predicción de la socavación local y diseño del "
-            "estribo mediante algoritmos de aprendizaje automático y "
+            f"{APP_NAME}: Diseño óptimo de estribos en voladizo mediante "
             "optimización metaheurística\n\n"
             "Software de apoyo al artículo.\n\n"
-            "Flujo de 5 pasos: 1. Proyecto (ubicación) → 2. Socavación local "
-            "(XGBoost + PSO; métricas en los metadatos del modelo cargado) → 3. Diseño del estribo "
+            "Flujo de 4 pasos: 1. Proyecto (ubicación) → 2. Diseño del estribo "
             "(AASHTO LRFD: empujes Coulomb / Mononobe-Okabe, capacidad "
-            "portante, confiabilidad Monte Carlo) → 4. Optimización "
+            "portante, confiabilidad Monte Carlo; la socavación local se "
+            "ingresa calculada con la fórmula del expediente y se suma a la "
+            "general para obtener la socavación total de diseño) → 3. Optimización "
             "(GA/PSO/GWO, con Resultados / Confiabilidad / Comparación / "
-            "Diagrama / Exportar PDF como pestañas) → 5. Estribo optimizado "
+            "Diagrama / Exportar PDF como pestañas) → 4. Estribo optimizado "
             "(óptimo frente al diseño de referencia del propio caso, a la "
             "misma escala). El método se validó con el expediente del "
-            "Puente de ejemplo (Ayacucho).\n\n"
-            "La socavación local predicha en el Paso 2 pasa automáticamente "
-            "al Paso 3, donde se suma a la socavación general para obtener "
-            "la socavación total de diseño (editable)."
+            "Puente de ejemplo (Ayacucho)."
         )
 
     # ---------- Cierre ----------
     def closeEvent(self, event: QCloseEvent) -> None:
-        """Detiene explicitamente el QTimer de la animacion del agua del
-        diagrama del Paso 2 antes de cerrar."""
-        if hasattr(self, "pantalla_prediccion"):
-            self.pantalla_prediccion.detener_animacion()
+        """Detiene el QTimer de la animacion del agua del diagrama del Paso 1
+        antes de cerrar."""
         if hasattr(self, "pantalla_proyecto"):
             self.pantalla_proyecto.detener_animacion()
         event.accept()

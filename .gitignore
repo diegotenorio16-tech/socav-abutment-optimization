@@ -14,6 +14,5 @@ data_gis/
 .DS_Store
 Thumbs.db
 *.pdf
-modelo_socavacion/*.json
 *.npz
 *.csv.gz

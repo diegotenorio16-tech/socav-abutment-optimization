@@ -9,8 +9,8 @@ el software): con el QDoubleSpinBox estandar y el locale del sistema
 (es_PE: decimal ".", separador de miles ","), escribir "0,5" NO daba 0.5:
 Qt tomaba la coma como separador de miles y el campo quedaba en 5 (o en 45
 para "0,45"), en silencio y sin ningun aviso. Error real reproducido en
-H, phi, gamma_s, q_adm, socavacion, cotas, PGA (Paso 3), Fr, L/h, d50/h, h
-(Paso 2) y costos unitarios (Paso 4).
+H, phi, gamma_s, q_adm, socavacion, cotas, PGA (Paso 2) y costos unitarios
+(Paso 3).
 
 Este spinbox:
   - usa siempre el locale "C" (decimal "."), sin separador de miles, para

@@ -4,7 +4,7 @@ core/resumen_diseno.py
 
 "Diseño recomendado para sus datos": un solo resumen, en lenguaje claro, del
 resultado de una optimización (backend.orquestador.ejecutar_optimizacion). Lo
-usan el recuadro de la pestaña Resultados del Paso 4, la tabla "Dimensiones
+usan el recuadro de la pestaña Resultados del Paso 3, la tabla "Dimensiones
 óptimas encontradas" (mismos valores) y la primera página de la memoria de
 cálculo (core/memoria_calculo.py). No calcula nada nuevo: ordena lo que ya
 devolvió el orquestador.
@@ -17,7 +17,7 @@ PASO = 0.05
 
 TEXTO_SIN_SOLUCION = ("No se encontró un diseño que cumpla todo con estos datos; pruebe con más iteraciones, "
                       "active el ciclópeo o revise los datos del sitio. También puede marcar \"Ampliar el espacio de "
-                      "búsqueda\" en el Paso 3 o comparar con la otra norma.")
+                      "búsqueda\" en el Paso 2 o comparar con la otra norma.")
 
 
 def redondear(x, paso: float = PASO) -> float:

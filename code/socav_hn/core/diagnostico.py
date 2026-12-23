@@ -8,7 +8,7 @@ corregir.
 
 No modifica el motor: usa el resultado de backend.orquestador.verificar_diseno()
 y, para la comparación de costo, un resultado de ejecutar_optimizacion() con
-los MISMOS datos del sitio (el último del Paso 4 o una optimización rápida).
+los MISMOS datos del sitio (el último del Paso 3 o una optimización rápida).
 
 Criterio (documentado en el manual y en la memoria de cálculo):
   - NO cumple                               -> "mal diseñado" (qué falla y cómo corregir)

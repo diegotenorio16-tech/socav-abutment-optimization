@@ -1,13 +1,12 @@
 # -*- coding: utf-8 -*-
 """
 core/reporte_estribo.py
-Reporte PDF del DISEÑO DEL ESTRIBO (pestaña "Exportar PDF" del Paso 4).
+Reporte PDF del DISEÑO DEL ESTRIBO (pestaña "Exportar PDF" del Paso 3).
 Cierre del software,  (punto 4).
 
-Mismo estilo que el PDF del Paso 2 (core_socavacion/reporte.py: titulo y
-encabezados navy, tablas con cabecera navy y grilla gris, texto
-justificado); se reutilizan sus funciones _estilos() y _tabla(). Solo se
-cambia la fuente a Arial (TTF de Windows) porque la Helvetica estandar de
+Estilo: titulo y encabezados navy, tablas con cabecera navy y grilla gris,
+texto justificado (funciones _estilos_base() y _tabla() definidas aqui). Se
+usa la fuente Arial (TTF de Windows) porque la Helvetica estandar de
 reportlab no tiene los glifos griegos (β, γ, φ, δ, θ) ni "≥".
 
 NO calcula nada nuevo: solo presenta lo que ya devuelve
@@ -22,11 +21,53 @@ from datetime import datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import (Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer,
+                                Table, TableStyle)
 
-from core_socavacion.reporte import _estilos as _estilos_base, _tabla
+NAVY = colors.HexColor("#1B3A6B")
+GRIS = colors.HexColor("#5b6472")
+NEGRO = colors.HexColor("#111111")
+GRIS_LINEA = colors.HexColor("#b9bfc9")
+
+
+def _estilos_base():
+    base = getSampleStyleSheet()
+    return {
+        "titulo": ParagraphStyle("titulo", parent=base["Title"], textColor=NAVY, fontSize=18, spaceAfter=4),
+        "subtitulo": ParagraphStyle("subtitulo", parent=base["Normal"], textColor=GRIS, fontSize=9, spaceAfter=10),
+        "h2": ParagraphStyle("h2", parent=base["Heading2"], textColor=NAVY, fontSize=12,
+                             spaceBefore=12, spaceAfter=6),
+        "normal": ParagraphStyle("normal", parent=base["Normal"], fontSize=9.5, leading=13.5,
+                                 alignment=TA_JUSTIFY),
+        "tabla": ParagraphStyle("tabla", parent=base["Normal"], fontSize=9.2, leading=12.5, textColor=NEGRO),
+        "tabla_header": ParagraphStyle("tabla_header", parent=base["Normal"], fontSize=9.2, leading=12.5,
+                                       textColor=colors.white, fontName="Helvetica-Bold"),
+        "aviso": ParagraphStyle("aviso", parent=base["Normal"], fontSize=8.8, leading=12.5,
+                                alignment=TA_JUSTIFY, spaceAfter=4),
+        "footer": ParagraphStyle("footer", parent=base["Normal"], fontSize=7.5, textColor=GRIS,
+                                 alignment=TA_JUSTIFY),
+    }
+
+
+def _tabla(filas, estilos, anchos=None):
+    data = []
+    for i, fila in enumerate(filas):
+        est = estilos["tabla_header"] if i == 0 else estilos["tabla"]
+        data.append([Paragraph(str(c), est) for c in fila])
+    t = Table(data, colWidths=anchos)
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), NAVY),
+        ("GRID", (0, 0), (-1, -1), 0.5, GRIS_LINEA),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+    ]))
+    return t
 
 NOMBRES_BETA = {
     "sli": "Deslizamiento",
@@ -54,7 +95,7 @@ ENTRADAS = [
     ]),
     ("Socavación", [
         ("scour_general", "Socavación general", "m", 2),
-        ("scour_local", "Socavación local (Paso 2 o expediente)", "m", 2),
+        ("scour_local", "Socavación local (fórmula del expediente o ingresada)", "m", 2),
         ("scour", "Socavación total de diseño (general + local)", "m", 2),
     ]),
     ("Suelo de fundación (EMS)", [
@@ -152,7 +193,7 @@ def generar_pdf_estribo(ruta, caso: dict, resultado: dict, proyecto: dict | None
     E.append(Paragraph(escape(f"{nombre} · Estribo {lado}"), est["h2"]))
     ubic = ", ".join(x for x in (proyecto.get("distrito"), proyecto.get("provincia"), proyecto.get("departamento")) if x)
     modo_txt = ("Verificación de un diseño existente (sin optimizar)" if es_verif
-                else f"Paso 4 (Diseño por optimización) · algoritmo {resultado.get('algoritmo', '')}")
+                else f"Paso 3 (Diseño por optimización) · algoritmo {resultado.get('algoritmo', '')}")
     E.append(Paragraph(escape(
         f"{modo_txt} · estribo en voladizo"
         + (f" · {ubic}" if ubic else "") + f" · generado {datetime.now():%Y-%m-%d %H:%M}"), est["subtitulo"]))

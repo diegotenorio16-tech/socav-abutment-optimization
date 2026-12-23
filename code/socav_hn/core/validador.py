@@ -1,13 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 core/validador.py
-Validacion de rangos fisicos razonables para los campos de CasoDiseno, en el
-mismo espiritu (y mismo rol) que RANGOS/la validacion no bloqueante del
-modulo A (config_socavacion.py): fuera de rango = advertencia,
-NO bloqueo. Los NUMEROS de aqui son distintos (son variables de geotecnia/
-sismicidad/costos de un estribo, no las variables adimensionales Fr/L_h/d50_h
-de socavacion), pero el rol y el estilo (min/max + etiqueta + mensaje) se
-replican a proposito.
+Validacion de rangos fisicos razonables para los campos de CasoDiseno
+(validacion no bloqueante): fuera de rango = advertencia, NO bloqueo. Son
+variables de geotecnia/sismicidad/costos de un estribo (min/max + etiqueta
++ mensaje).
 
 el proyecto no ha fijado limites normativos exactos para cada campo (serian
 pendientes de confirmacion caso por caso), asi que estos rangos son
@@ -103,7 +100,7 @@ def _advertencias_de_dict(valores: dict, rangos: dict, prefijo: str = "") -> lis
 def validar_caso(caso) -> list[str]:
     """Devuelve una lista de advertencias (str), vacia si todo esta dentro de
     rango. NO lanza excepciones por valores fuera de rango (validacion no
-    bloqueante, igual rol que RANGOS de config_socavacion.py); si lanza
+    bloqueante); si lanza
     excepciones es solo por datos estructuralmente invalidos (ver abajo)."""
     d = caso.a_dict() if hasattr(caso, "a_dict") else dict(caso)
 
@@ -146,14 +143,14 @@ def validar_caso(caso) -> list[str]:
     # como hw = max(NAME - z_base, 0), con NAME ~3494 msnm (nivel de aguas
     # maximas del caso ejemplo); si z_base se deja en 0, hw sale ~3494 m de
     # columna de agua -- fisicamente absurdo -- y hace que TODAS las razones
-    # demanda/capacidad del Paso 4 salgan en el valor centinela 99.000 (ver
+    # demanda/capacidad del Paso 3 salgan en el valor centinela 99.000 (ver
     # ui/pantalla_optimizacion.py). Se advierte aqui, ANTES de optimizar.
     try:
         if float(d.get("z_base", 0)) == 0.0 and float(d.get("z_front", 0)) == 0.0:
             avisos.append(
                 "z_base y z_front siguen en 0 (valores por defecto, no una cota real): "
                 "el motor interpretará esto como una columna de agua irreal sobre el "
-                "estribo y el Paso 4 'Optimización' mostrará 99.000 en todas las "
+                "estribo y el Paso 3 'Optimización' mostrará 99.000 en todas las "
                 "razones demanda/capacidad. Ingrese las cotas reales (msnm) o cargue "
                 "'Caso ejemplo' antes de optimizar."
             )
@@ -339,7 +336,7 @@ def caso_tiene_errores_bloqueantes(caso) -> Optional[str]:
     el proyecto pensando en la sustentacion): esta funcion existia pero NUNCA se
     llamaba desde la UI (ui/pantalla_entrada.py::_on_ejecutar() solo llamaba
     a validar_caso(), no bloqueante, y a validar_parametros_optimizador()).
-    Resultado real reproducido: con H=0 (o negativo) en el Paso 3, el boton
+    Resultado real reproducido: con H=0 (o negativo) en el Paso 2, el boton
     "Ejecutar optimizacion" igual se habilitaba y disparaba el QThread, que
     terminaba fallando adentro del motor con una excepcion tecnica cruda
     (ZeroDivisionError/degenerada, segun el punto exacto de division por H)

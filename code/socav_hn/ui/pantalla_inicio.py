@@ -60,7 +60,7 @@ class PantallaInicio(QWidget):
                 be.setMinimumHeight(40)
                 be.setStyleSheet("font-size: 12pt; text-align: left; padding-left: 36px;")
                 be.setToolTip("Carga un caso completo y realista (caso de ejemplo sintético, estribo "
-                              "derecho, H = 7.00 m) y lo lleva al Paso 3: presione \"Ejecutar optimización\" y "
+                              "derecho, H = 7.00 m) y lo lleva al Paso 2: presione \"Ejecutar optimización\" y "
                               "obtendrá el diseño recomendado, su dibujo y su memoria de cálculo.")
                 be.clicked.connect(lambda _c=False: self.modo_elegido.emit("ejemplo"))
                 v.addWidget(be)

@@ -274,7 +274,7 @@ def _verificar_con(caso, norma: str, geom: dict, n_mc_beta: int, calcular_beta_e
 
 
 def verificar_diseno(caso, n_mc_beta: int = 1_000_000, calcular_beta_estatico: bool = True) -> dict:
-    """Modo Verificar con las dos normas lado a lado (mismo diseño del Paso 3)."""
+    """Modo Verificar con las dos normas lado a lado (mismo diseño del Paso 2)."""
     t0 = time.time()
     res = resultado_ambas(marcar(caso, True), None, n_mc_beta=n_mc_beta,
                           calcular_beta_estatico=calcular_beta_estatico, base=None)

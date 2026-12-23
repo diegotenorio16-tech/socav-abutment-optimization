@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ui/pantalla_verificacion.py
-Pestaña "Verificación de diseño" del Paso 4.
+Pestaña "Verificación de diseño" del Paso 3.
 
 Función COMPLEMENTARIA del programa: la función principal es DISEÑAR
 (optimizar el costo cumpliendo la norma); esta pestaña sirve para REVISAR un
@@ -15,7 +15,7 @@ espaciamiento por pantalla/talón/punta) y cantidades y costo directo.
  además del
 veredicto, DIAGNÓSTICO de sobredimensionado (core/diagnostico.py): si cumple,
 se compara su costo con el del diseño óptimo que cumple todo con los mismos
-datos (el último del Paso 4 si coincide, o una optimización rápida con el
+datos (el último del Paso 3 si coincide, o una optimización rápida con el
 botón); si no cumple, "Mal diseñado: falla en ..." con hacia dónde corregir.
 Botón directo para exportar la MEMORIA DE CÁLCULO en PDF.
 """
@@ -109,7 +109,7 @@ class PantallaVerificacion(QWidget):
 
         self.lbl_intro = QLabel(
             "Modo 2, verificar un diseño existente (por ejemplo, en obra): escriba las medidas del estribo en el "
-            "Paso 3 y presione \"Verificar este diseño (sin optimizar)\". El programa dice si cumple o no y, si "
+            "Paso 2 y presione \"Verificar este diseño (sin optimizar)\". El programa dice si cumple o no y, si "
             "cumple, si está sobredimensionado frente al diseño óptimo que también cumple todo."
         )
         self.lbl_intro.setWordWrap(True)
@@ -141,7 +141,7 @@ class PantallaVerificacion(QWidget):
             "Busca, con los MISMOS datos del sitio y los mismos precios, el estribo de menor costo que cumple todo "
             "(PSO, población 30, 40 iteraciones) y compara su costo con el del diseño verificado. Si el óptimo cuesta "
             "10 % o más menos, el diseño está sobredimensionado. Como la búsqueda es rápida, el ahorro es \"al menos\" "
-            "ese valor; con la optimización completa del Paso 4 puede ser algo mayor.")
+            "ese valor; con la optimización completa del Paso 3 puede ser algo mayor.")
         self.btn_comparar.clicked.connect(self._comparar_con_optimo)
         h_d.addWidget(self.btn_comparar)
         self.barra_opt = QProgressBar()
@@ -171,7 +171,7 @@ class PantallaVerificacion(QWidget):
         self.btn_optimizar = QPushButton("Optimizar a partir de este diseño")
         self.btn_optimizar.setObjectName("success")
         self.btn_optimizar.setToolTip(
-            "Lanza la optimización (Paso 4) con los mismos datos del Paso 3. El optimizador "
+            "Lanza la optimización (Paso 3) con los mismos datos del Paso 2. El optimizador "
             "busca la geometría de menor costo que cumpla todas las verificaciones."
         )
         self.btn_optimizar.clicked.connect(self.optimizar_desde_aqui.emit)
@@ -231,7 +231,7 @@ class PantallaVerificacion(QWidget):
 
     # ------------------------------------------------------------
     def registrar_optimizacion(self, caso, r: dict) -> None:
-        """Guarda el último óptimo del Paso 4 por firma de datos del sitio,
+        """Guarda el último óptimo del Paso 3 por firma de datos del sitio,
         para el diagnóstico de sobredimensionado sin volver a optimizar."""
         if r.get("modo") == "verificacion" or not r.get("cumple"):
             return
@@ -279,7 +279,7 @@ class PantallaVerificacion(QWidget):
         self.barra_opt.hide()
         if not r_opt.get("cumple"):
             self.lbl_diag.setText(self.lbl_diag.text() + "<br>La optimización rápida no encontró un diseño que "
-                                  "cumpla todo; corra la optimización completa del Paso 4.")
+                                  "cumpla todo; corra la optimización completa del Paso 3.")
             return
         self._optimos[firma_datos_sitio(self._caso)] = (r_opt, True)
         self._actualizar_diagnostico()

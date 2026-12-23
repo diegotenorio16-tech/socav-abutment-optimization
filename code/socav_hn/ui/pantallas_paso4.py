@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ui/pantallas_paso4.py
-Pestañas "Confiabilidad", "Comparación" y "Exportar PDF" del Paso 4
+Pestañas "Confiabilidad", "Comparación" y "Exportar PDF" del Paso 3
 "Optimización". Antes eran
 placeholders "EN CONSTRUCCIÓN" (ui/pantalla_placeholder.py).
 
@@ -64,7 +64,7 @@ class PantallaConfiabilidad(QWidget):
         self.lbl_titulo = QLabel("Índice de confiabilidad β del diseño óptimo")
         self.lbl_titulo.setObjectName("section_title")
         v.addWidget(self.lbl_titulo)
-        self.lbl_estado = QLabel("Sin corridas todavía: ejecute la optimización (Paso 3 → \"Ejecutar optimización\").")
+        self.lbl_estado = QLabel("Sin corridas todavía: ejecute la optimización (Paso 2 → \"Ejecutar optimización\").")
         self.lbl_estado.setWordWrap(True)
         v.addWidget(self.lbl_estado)
 
@@ -83,7 +83,7 @@ class PantallaConfiabilidad(QWidget):
             "relleno, las cargas y el sismo (Basha y Sivakumar Babu, 2010). Cumple si β ≥ β objetivo. "
             "\"≥\" significa que en ninguna simulación falló ese modo: β es una cota inferior. "
             "El sistema falla si falla cualquiera de los modos (en serie). Con la configuración de fábrica β "
-            "se calcula e informa, pero no se exige (la norma no lo pide). Si en el Paso 3 marca \"Exigir "
+            "se calcula e informa, pero no se exige (la norma no lo pide). Si en el Paso 2 marca \"Exigir "
             "confiabilidad β ≥ 3.0\", el optimizador exige β ≥ 3.05 en deslizamiento, excentricidad y capacidad "
             "portante; el volteo y el sistema se informan."
         )
@@ -205,7 +205,7 @@ class PantallaComparacion(QWidget):
         self.btn_tres = QPushButton("Comparar los tres algoritmos (GA, PSO y GWO)")
         self.btn_tres.setObjectName("success")
         self.btn_tres.setToolTip("Ejecuta GA 80 × 160, PSO 80 × 160 y GWO 50 × 160 en secuencia, con los mismos datos "
-                                 "del Paso 3 y los costos de la pestaña Resultados, y recomienda el más barato que "
+                                 "del Paso 2 y los costos de la pestaña Resultados, y recomienda el más barato que "
                                  "cumple.")
         self.btn_tres.clicked.connect(self.comparar_tres.emit)
         hb.addWidget(self.btn_tres)
@@ -340,7 +340,7 @@ class PantallaComparacion(QWidget):
         if len(firmas) > 1:
             self.lbl_aviso.setText(
                 "⚠ Las corridas guardadas NO usan los mismos datos de entrada (se cambió algo en el "
-                "Paso 3 o en los costos entre una y otra): la comparación no es directa. Vuelva a "
+                "Paso 2 o en los costos entre una y otra): la comparación no es directa. Vuelva a "
                 "correr los algoritmos con los mismos datos, o presione \"Limpiar comparación\"."
             )
             self.lbl_aviso.setStyleSheet(f"color: {UI_COLORS['warning']};")

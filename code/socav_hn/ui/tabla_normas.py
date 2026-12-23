@@ -5,7 +5,7 @@ ui/tabla_normas.py
 Tabla D/C con DOS columnas, Manual de Puentes MTC 2018 y AASHTO LRFD 2020,
 para los resultados calculados con la opción de norma "Ambas" (envolvente,
 core/envolvente_normas.py). La usan la pestaña Resultados y la pestaña
-Verificación del Paso 4.
+Verificación del Paso 3.
 """
 from __future__ import annotations
 

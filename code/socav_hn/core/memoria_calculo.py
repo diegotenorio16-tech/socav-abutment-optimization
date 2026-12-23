@@ -751,7 +751,7 @@ def generar_memoria_pdf(ruta, caso: dict, resultado: dict, proyecto: dict | None
     E.append(tv)
     if not es_verif:
         # "Diseño recomendado para sus datos": el
-        # mismo resumen del recuadro del Paso 4, en la primera página.
+        # mismo resumen del recuadro del Paso 3, en la primera página.
         from core.resumen_diseno import filas_pdf, resumen as _resumen_rec
         E.append(Spacer(1, 0.3 * cm))
         E.append(P("Diseño recomendado para sus datos", "h3"))
@@ -1081,12 +1081,6 @@ def generar_memoria_pdf(ruta, caso: dict, resultado: dict, proyecto: dict | None
     E.append(Rf("Manual de Puentes MTC 2018, Art. 1.2.4 (fondo de la cimentación al menos 1.00 m bajo la socavación "
                 "máxima) y AASHTO 2.6.4.4.2. El dentellón no se cuenta: si la socavación descalza la zapata el diente "
                 "no la sostiene."))
-    #  (dominio de validez, Paso 2): modelo, Froehlich (HHD 2011 b.3.2.4) y valor adoptado
-    try:
-        from core_socavacion.dominio_validez import bloque_memoria
-        E.extend(bloque_memoria(est, _tabla, escape, caso.get("scour_local")))
-    except Exception:  # noqa: BLE001  -- la memoria no debe fallar por este bloque informativo
-        pass
     N = D["Nasi"]
     if N:
         E.append(Spacer(1, 4))
@@ -1290,7 +1284,7 @@ def generar_memoria_pdf(ruta, caso: dict, resultado: dict, proyecto: dict | None
     E.append(P("No verificado por el programa (debe revisarse aparte): estabilidad global del estribo y del talud "
                "(AASHTO 11.6.3.7 y 10.6.3.5; Manual MTC Art. 2.8.1.1.14.1, que remite a AASHTO 11.6.2.3); "
                "asentamientos en el estado límite de servicio (AASHTO 10.6.2.4); factor de forma del estribo Kf en la "
-               "predicción de la socavación local del Paso 2 (Manual HHD MTC 2011, Tabla 27, p. 149); gálibo; "
+               "cálculo de la socavación local con la fórmula del expediente (Manual HHD MTC 2011, Tabla 27, p. 149); gálibo; "
                "elementos menores (parapeto, losa de aproximación).", "aviso"))
     E.append(P("Criterios adoptados por el autor, sin artículo en AASHTO ni en el Manual MTC: (1) en la capacidad "
                "portante con carga inclinada la carga horizontal se reduce por el pasivo nominal del dentellón "

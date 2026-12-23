@@ -70,7 +70,7 @@ LLAVES_META = ("es_muro", "costos_unitarios", "cota_terreno", "lado_estribo",
 COTA_TERRENO_EJEMPLO = 3496.00
 
 # NAME (nivel de aguas maximas extraordinarias) del caso de ejemplo (ilustrativo,
-# = backend/motor/datos_ejemplo.NAME). Es un campo editable (cota_name) del Paso 3.
+# = backend/motor/datos_ejemplo.NAME). Es un campo editable (cota_name) del Paso 2.
 NAME_EJEMPLO = 3494.00
 
 # Socavacion del caso de ejemplo (ilustrativa): general + local = total.
@@ -174,8 +174,9 @@ class CasoDiseno:
     z_base: float = _dp.DER["z_base"]  # msnm, cota de desplante (ilustrativa)
     z_front: float = _dp.DER["z_front"]  # msnm (ilustrativa)
     scour: float = 2.00      # m, socavacion TOTAL de diseno = general + local
-    # Desglose de la socavacion total: el
-    # Paso 2 predice solo la socavacion LOCAL; la total que usa el motor es
+    # Desglose de la socavacion total: la socavacion LOCAL se ingresa
+    # (calculada con la formula del expediente: Froehlich, HIRE, Artamonov, etc.);
+    # la total que usa el motor es
     # scour = scour_general + scour_local (la UI la calcula y no la deja
     # editar). Caso de ejemplo DER: 0.90 + 1.10 = 2.00 m.
     scour_general: float = 0.90  # m, socavacion general (Lischtvan-Lebediev)
@@ -208,7 +209,7 @@ class CasoDiseno:
     # modo verificacion): concreto ciclopeo bajo la zapata (alto hc, vuelo ov
     # a cada lado) y dentellon (alto hdent, ancho bdent). 0 = no existe (caso
     # normal, y el de ejemplo). Solo se usan para VERIFICAR el diseño
-    # escrito en el Paso 3 y en la referencia del Paso 5; el optimizador
+    # escrito en el Paso 2 y en la referencia del Paso 4; el optimizador
     # vuelve a decidir hc, ov y hdent por su cuenta (diseno_estribo.espacio).
     hc: float = 0.0
     ov: float = 0.0

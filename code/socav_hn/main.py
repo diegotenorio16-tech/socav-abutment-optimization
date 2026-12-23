@@ -1,9 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-Punto de entrada UNICO de SOCAV-PERÚ (fusion  del modulo de socavacion
-y el software previo de diseno de estribo en una sola app con flujo secuencial: Pantalla 1
-predice ds/h -> Pantalla 2 recibe ese valor automaticamente como socavacion
-de diseno del estribo). Lanza la ventana principal de PyQt5.
+Punto de entrada UNICO de SOCAV HN (diseno optimo de estribos en voladizo:
+la socavacion entra como dato calculado con la formula del expediente o
+ingresado por el usuario). Lanza la ventana principal de PyQt5.
 
 Ejecutar con Python 3.11:
     python main.py

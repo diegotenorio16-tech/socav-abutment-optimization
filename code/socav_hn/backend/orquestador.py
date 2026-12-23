@@ -421,7 +421,7 @@ def ejecutar_optimizacion(
         # Volteo (informativo): motor_estribo.verificar() ya calcula
         # DC_volteo = Mh/Mv en cada combinacion, pero dc_ratios() no lo usa
         # como restriccion (el volteo se controla por beta, "ot"). Se recoge
-        # aqui solo para mostrarlo en la tabla DC del Paso 4.
+        # aqui solo para mostrarlo en la tabla DC del Paso 3.
         dc_volteo = {}
         for sin_p in (False, True):
             for k, r in m.verificar(mejor_p, sin_puente=sin_p).items():
@@ -891,7 +891,7 @@ def _consejos(dc_detalle: dict, desplante: dict, estructural: Optional[dict], be
 def verificar_diseno(caso, n_mc_beta: int = 1_000_000, sin_cimentacion_especial: bool = False,
                      calcular_beta_estatico: bool = True) -> dict:
     """MODO VERIFICACION: evalua un estribo
-    YA DISEÑADO, tal cual lo escribio el usuario en el Paso 3 (B, Lp, D,
+    YA DISEÑADO, tal cual lo escribio el usuario en el Paso 2 (B, Lp, D,
     t_sup, t_inf, t1, t2, e1, e2, b_par, h_par, h_losa y, si los puso,
     ciclopeo hc/ov y dentellon h_dent/b_dent), sin optimizar nada. Usa el
     MISMO motor y los mismos parches que ejecutar_optimizacion() (precios
@@ -1077,7 +1077,7 @@ def verificar_diseno(caso, n_mc_beta: int = 1_000_000, sin_cimentacion_especial:
 
 
 def evaluar_diseno_referencia(caso, n_mc_beta: int = 1_000_000) -> dict:
-    """Diseño de referencia del Paso 5 = el diseño escrito en el Paso 3,
+    """Diseño de referencia del Paso 4 = el diseño escrito en el Paso 2,
     verificado con verificar_diseno() (mismo motor, mismos precios). Para
     el caso de ejemplo es el estribo sintetico de referencia."""
     r = verificar_diseno(caso, n_mc_beta=n_mc_beta, calcular_beta_estatico=False)

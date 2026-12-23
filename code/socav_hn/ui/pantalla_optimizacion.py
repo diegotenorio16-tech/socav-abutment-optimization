@@ -30,7 +30,7 @@ from config import UI_COLORS
 from ui.spin_decimal import SpinDecimal
 
 # Especificaciones de "Costos unitarios (S/)" (clave del motor -> etiqueta).
-# MOVIDO desde ui/pantalla_entrada.py (Paso 3) a esta pantalla (Paso 4),
+# MOVIDO desde ui/pantalla_entrada.py (Paso 2) a esta pantalla (Paso 3),
 # criterio de diseno  tiene mas sentido verlos junto a los
 # resultados de la optimizacion. El backend (backend/orquestador.py) sigue
 # leyendo estos valores SOLO a traves de CasoDiseno.costos_unitarios (dict),
@@ -316,10 +316,10 @@ class PantallaOptimizacion(QWidget):
 
     # (caso, resultado) -- emitido al terminar una corrida CUMPLIDA (cumple=True,
     # mejor_diseno disponible); ui/main_window.py lo conecta a la pestaña
-    # "Diagrama del estribo" (ui/diagrama_estribo.py) del Paso 4.
+    # "Diagrama del estribo" (ui/diagrama_estribo.py) del Paso 3.
     resultado_listo = pyqtSignal(object, dict)
     # algoritmo elegido ('ga'/'pso'/'gwo'): boton "Volver a optimizar" del
-    # Paso 4; main_window.py reconstruye el caso del Paso 3 (con los costos
+    # Paso 3; main_window.py reconstruye el caso del Paso 2 (con los costos
     # de este panel) y relanza la corrida.
     volver_a_optimizar = pyqtSignal(str)
     #  botones del recuadro "Diseño recomendado para sus datos"
@@ -386,7 +386,7 @@ class PantallaOptimizacion(QWidget):
         grupo = QGroupBox("Diseño recomendado para sus datos")
         grupo.setStyleSheet(f"QGroupBox {{ border: 2px solid {UI_COLORS['success']}; font-weight: bold; }}")
         v = QVBoxLayout(grupo)
-        self.lbl_recomendado = QLabel("Todavía no hay resultado: en el Paso 3 presione \"Ejecutar optimización\" "
+        self.lbl_recomendado = QLabel("Todavía no hay resultado: en el Paso 2 presione \"Ejecutar optimización\" "
                                       "(o, en la pestaña Comparación, \"Comparar los tres algoritmos\").")
         self.lbl_recomendado.setTextFormat(Qt.RichText)
         self.lbl_recomendado.setWordWrap(True)
@@ -468,7 +468,7 @@ class PantallaOptimizacion(QWidget):
 
     def cargar_costos(self, costos: dict) -> None:
         """Puebla los spinboxes con los costos de un CasoDiseno (p.ej. al
-        presionar "Cargar caso ejemplo" / "Vaciar" en el Paso 3, o al
+        presionar "Cargar caso ejemplo" / "Vaciar" en el Paso 2, o al
         enlazar las dos pantallas por primera vez). Claves ausentes en
         `costos` dejan el spinbox en su valor anterior."""
         for clave, spin in self._spins_costo.items():
@@ -493,9 +493,9 @@ class PantallaOptimizacion(QWidget):
         v.addLayout(h)
 
         # "Volver a optimizar": relanza la
-        # corrida con los datos actuales del Paso 3 y los costos de arriba,
+        # corrida con los datos actuales del Paso 2 y los costos de arriba,
         # con el algoritmo elegido aqui (asi se puede correr GA, PSO y GWO
-        # seguidos para la pestaña "Comparación" sin volver al Paso 3).
+        # seguidos para la pestaña "Comparación" sin volver al Paso 2).
         h_re = QHBoxLayout()
         h_re.addWidget(QLabel("Algoritmo:"))
         self.combo_algoritmo_re = QComboBox()
@@ -506,7 +506,7 @@ class PantallaOptimizacion(QWidget):
         self.btn_reoptimizar = QPushButton("Volver a optimizar")
         self.btn_reoptimizar.setObjectName("success")
         self.btn_reoptimizar.setToolTip(
-            "Vuelve a ejecutar la optimización con los datos actuales del Paso 3 y los "
+            "Vuelve a ejecutar la optimización con los datos actuales del Paso 2 y los "
             "costos unitarios de este panel, con el algoritmo elegido a la izquierda."
         )
         self.btn_reoptimizar.clicked.connect(
@@ -623,7 +623,7 @@ class PantallaOptimizacion(QWidget):
         return self._worker is not None and self._worker.isRunning()
 
     def fijar_tiempo_final_estimado(self, seg: float) -> None:
-        """Segundos estimados del Monte Carlo final (lo calcula el Paso 3)."""
+        """Segundos estimados del Monte Carlo final (lo calcula el Paso 2)."""
         self._t_final_estimado = max(float(seg or 0.0), 0.0)
 
     def iniciar_secuencia(self, caso, corridas: list) -> None:
@@ -910,11 +910,11 @@ class PantallaOptimizacion(QWidget):
                 "verificaciones salieron en 99.000; ese es el valor centinela que el motor asigna cuando una razón "
                 "demanda/capacidad no se puede calcular (división por una "
                 "resistencia nula/negativa), típicamente porque las cotas del "
-                "Paso 3 (z_base / z_front, nivel de terreno y de desplante de la "
+                "Paso 2 (z_base / z_front, nivel de terreno y de desplante de la "
                 "zapata) se dejaron en 0: con ese valor, el nivel de agua de "
                 "referencia del motor (NAME, ~3494 msnm en el caso ejemplo) "
                 "implica una columna de agua irreal sobre el estribo. "
-                "Complete las cotas reales del Paso 3 (o cargue \"Caso ejemplo\") "
+                "Complete las cotas reales del Paso 2 (o cargue \"Caso ejemplo\") "
                 "antes de interpretar este resultado como un diseño real."
             )
             self.lbl_dc_datos_incompletos.setVisible(True)
@@ -1022,7 +1022,7 @@ class PantallaOptimizacion(QWidget):
         lineas = [t for i, t in enumerate(lineas) if i % paso == 0 or i == len(lineas) - 1]
         self.txt_historial.setPlainText("\n".join(lineas) if lineas else "(sin historial devuelto)")
 
-        # ---- Notificar a la pestaña "Diagrama del estribo" (Paso 4) -----
+        # ---- Notificar a la pestaña "Diagrama del estribo" (Paso 3) -----
         # Se emite siempre (incluso si no cumple o si salio en el valor
         # centinela) para que esa pestaña muestre el dibujo de la MEJOR
         # geometria encontrada en la corrida; el widget decide como

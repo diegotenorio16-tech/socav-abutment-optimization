@@ -3,7 +3,7 @@
 ui/iconos.py
 Iconos propios del software (QPainter, sin dependencias externas ni
 librerias de iconos de terceros), para reemplazar los emojis que usaban el
-header y la barra lateral de ui/main_window.py (y las pestañas del Paso 4)
+header y la barra lateral de ui/main_window.py (y las pestañas del Paso 3)
 -- criterio de diseno: "el
 header y la barra lateral usan emojis en vez de iconos propios del
 software... que no parezca generado por IA sin cuidado".
@@ -73,7 +73,7 @@ def _dibujar_socavacion(p: QPainter, s: float, color: str) -> None:
     """Rio ondulado (nivel de agua) + flecha vertical de profundidad
     (midiendo la socavacion bajo el lecho) -- deliberadamente DISTINTO de
     la silueta del estribo (icono "estribo"), para que no se confundan en
-    la barra lateral (Paso 2 vs Paso 3, uno junto al otro)."""
+    la barra lateral (Paso 1 vs Paso 2, uno junto al otro)."""
     pen = _pen(color, s * 0.075)
     p.setPen(pen)
     y_agua = s * 0.30

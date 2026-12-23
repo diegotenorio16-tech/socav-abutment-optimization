@@ -10,7 +10,7 @@ con su fecha) y el usuario solo revisa los DATOS PROPIOS DEL SITIO (geometría
 del puente, H, cargas de la superestructura, suelo, socavación, NAME, sismo).
 
 Este módulo NO cambia ningún valor del motor ni de core/caso.py: solo clasifica
-cada campo del Paso 3 y documenta de dónde sale su valor por defecto. Los
+cada campo del Paso 2 y documenta de dónde sale su valor por defecto. Los
 valores de un caso nuevo son los de CasoDiseno() (los del estribo derecho de
 ejemplo para los datos del sitio, como ejemplo que el usuario debe reemplazar).
 
@@ -36,7 +36,7 @@ CAMPOS = {
     "z_front": (SITIO, "Cota del terreno al pie del estribo, lado del cauce (topografía / estudio hidráulico)."),
     "cota_name": (SITIO, "NAME del estudio hidrológico del sitio (Tr de diseño)."),
     "scour_general": (SITIO, "Socavación general del estudio hidráulico del sitio (Lischtvan-Lebediev u otro)."),
-    "scour_local": (SITIO, "Socavación local al pie del estribo (Paso 2 o su estudio: Froehlich, HEC-18)."),
+    "scour_local": (SITIO, "Socavación local al pie del estribo (fórmula del expediente: Froehlich, HIRE, Artamonov, HEC-18)."),
     "scour": (CALCULADO, "Socavación total = general + local (calculada)."),
     "cota_terreno": (SITIO, "Cota del terreno natural desde donde se excava (topografía del sitio)."),
     "cota_agua_media": (SITIO, "Nivel de agua medio o de estiaje para el sismo (AASHTO C11.5.6), estudio hidrológico."),

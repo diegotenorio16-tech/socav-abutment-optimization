@@ -11,7 +11,7 @@ cota (flechas + valor numerico), usando QPainter (sin dependencias extra).
 criterio de diseno ( punto 6 de la revision de capturas
 reales): "Dibujar el estribo con el mismo nivel de detalle que el Excel
 real" -- este widget reemplaza el placeholder de la pestaña "Diagrama del
-estribo" del Paso 4 "Optimización".
+estribo" del Paso 3 "Optimización".
 
 Geometria: se reutiliza EXACTAMENTE la misma convencion de coordenadas que
 backend/motor/motor_estribo.py::geometria() (x=0 en la punta del sistema de
@@ -45,7 +45,7 @@ COLOR_SUELO_BORDE = QColor("#6D4C41")
 # Concreto ciclopeo (falsa zapata): color propio, deliberadamente AZULADO
 # (no marron) para que no se confunda con el suelo/relleno (COLOR_SUELO) ni
 # con el concreto gris-verdoso de la zapata/pantalla (COLOR_ESTRIBO*) --
-# corrige confusion real del proyecto  al ver el Paso 5.
+# corrige confusion real del proyecto  al ver el Paso 4.
 COLOR_CICLOPEO = QColor("#78909C")
 COLOR_CICLOPEO_BORDE = QColor("#45575F")
 COLOR_CICLOPEO_PIEDRA = QColor("#53707B")
@@ -136,7 +136,7 @@ class DiagramaEstribo(QWidget):
         self._con_datos = False
         self._titulo = "Geometría de referencia (semilla), aún sin optimizar"
         # Extension (ancho, alto en m) con la que se calcula la escala; None =
-        # la del propio estribo. El Paso 5 fija la MISMA extension en sus dos
+        # la del propio estribo. El Paso 4 fija la MISMA extension en sus dos
         # dibujos (optimo y real) para que queden a la misma escala (punto
         # 5h, cierre ). No cambia el dibujo del estribo en si.
         self._extension: Optional[tuple] = None
@@ -200,9 +200,9 @@ class DiagramaEstribo(QWidget):
         escala = min(area_w / ext_B, area_h / ext_H)
 
         # Centrado del dibujo dentro del area util (cierre  punto
-        # 5h): con la escala comun del Paso 5 el dibujo quedaba pegado abajo
+        # 5h): con la escala comun del Paso 4 el dibujo quedaba pegado abajo
         # a la izquierda con mucho espacio vacio. Se centra con la extension
-        # (comun), asi los dos dibujos del Paso 5 quedan con la misma base y
+        # (comun), asi los dos dibujos del Paso 4 quedan con la misma base y
         # la misma punta, comparables. La forma del estribo no cambia.
         x0 = margen_izq + max(0.0, (area_w - ext_B * escala) / 2.0)  # x=0 (punta del sistema)
         y_base = (h - margen_bottom - hdent * escala
@@ -227,7 +227,7 @@ class DiagramaEstribo(QWidget):
         # ---- Cuerpo del estribo (zapata + pantalla + cajuela + parapeto),
         # mas cotas y etiquetas de orientacion -- logica compartida con
         # ui/diagrama_socavacion.py (ver `dibujar_perfil`) para que el
-        # estribo se vea EXACTAMENTE igual en toda la app (Paso 1/2/3/4/5).
+        # estribo se vea EXACTAMENTE igual en toda la app (Paso 1/2/3/4).
         self.dibujar_perfil(painter, p, X, Y, con_cotas=True, con_etiquetas=True)
 
         painter.end()
@@ -264,8 +264,8 @@ class DiagramaEstribo(QWidget):
         Correccion  antes la pantalla se
         dibujaba con la cara del cauce vertical y sin cartelas, asi que la
         cajuela quedaba como una placa suelta a la derecha y el parapeto
-        parecia flotar. Es la MISMA rutina para el Paso 1/2 (sin cotas), la
-        vista previa del Paso 3, el Paso 4, el Paso 5 y el PNG del PDF.
+        parecia flotar. Es la MISMA rutina para el Paso 1 (sin cotas), la
+        vista previa del Paso 2, el Paso 3, el Paso 4 y el PNG del PDF.
         """
         H, D, B = p["H"], p["D"], p["B"]
         Lp, tinf, tsup = p["Lp"], p["tinf"], p["tsup"]
@@ -393,7 +393,7 @@ class DiagramaEstribo(QWidget):
             painter.drawLine(P(xpl, ypar), P(xr, ypar))
 
         # 5) Losa de transicion (lado relleno, a nivel de rasante)
-        # (no se dibuja en el esquema rio-puente del Paso 1/2, que tiene su
+        # (no se dibuja en el esquema rio-puente del Paso 1, que tiene su
         # propio tablero y relleno: alli quedaba como una placa suelta)
         if hlosa > 0 and xB > xr and con_relleno:
             rect_l = QRectF(P(xr, yH), P(xB, yH - hlosa)).normalized()

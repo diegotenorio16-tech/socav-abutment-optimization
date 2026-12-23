@@ -24,19 +24,9 @@ Emite la senal `solicitar_optimizacion(str, object)` (algoritmo, CasoDiseno)
 cuando el usuario presiona "Ejecutar optimizacion"; main_window.py la conecta
 a pantalla_optimizacion.iniciar() y cambia de pantalla.
 
- el Paso 2 ya no pide el tirante h; envia el ds/h adoptado y este
-paso lo convierte a metros con su campo "Tirante de agua en el estribo h"
-(establecer_socavacion_relativa -> establecer_socavacion_predicha).
-
-INTEGRACION CON LA PANTALLA 1: el metodo
-publico `establecer_socavacion_predicha(valor_m, ds_h, texto_origen)` lo
-llama ui/main_window.py cuando PantallaPrediccion.prediccion_lista se
-emite -- puebla `self._spins["scour"]` con el valor en metros predicho por
-el Modulo A y actualiza `self.lbl_origen_scour` para que quede visible de
-donde vino. El campo scour SIGUE siendo editable a mano despues (no se
-deshabilita el QDoubleSpinBox): esto solo prellena un valor de partida, el
-usuario puede sobrescribirlo (p.ej. al presionar "Cargar caso ejemplo",
-que trae su propio scour real del expediente y pisa el valor predicho).
+La socavacion local se escribe en el campo "Socavación local" (calculada con
+la formula del expediente: Froehlich, HIRE, Artamonov, etc.). El campo es
+libre; el total de diseno = general + local se calcula solo.
 """
 from __future__ import annotations
 
@@ -103,14 +93,6 @@ class _MedidorTiempo(QThread):
             self.listo.emit(None)
 
 
-#  tirante para convertir el ds/h del Paso 2 a metros. Valor por
-# defecto = ejemplo, estribo DERECHO (h = 0.80 m; fila
-# ejemplo/Der del dataset de entrenamiento), el mismo caso que traen por
-# defecto el Paso 2 y este Paso 3 (CasoDiseno() = ejemplo DER). Antes vivia
-# en el Paso 2 (DEFAULTS_EJEMPLO_DER["h"]).
-TIRANTE_SOCAVACION_DEFECTO = 0.80
-
-
 PARAMETROS_PRODUCCION = {
     "ga": dict(pop=80, iteraciones=160),
     # PSO 80 (antes 50): con 50 particulas el estribo IZQ de ejemplo quedaba
@@ -168,15 +150,9 @@ class PantallaEntrada(QWidget):
     # pero el proyecto decidio quitarlo de ahi:
     # en el Paso 1 resultaba confuso porque siempre mostraba los mismos
     # valores semilla sin relacion clara con lo que el usuario ingresa
-    # despues en este Paso 3. La señal queda disponible por si otra
+    # despues en este Paso 2. La señal queda disponible por si otra
     # pantalla la necesita, pero ya no tiene listener en main_window.py.
     geometria_referencia_cambiada = pyqtSignal(dict)
-    #  (ds_h, ds_m o None, h_m o 0.0, avisos) cada vez que el ds/h
-    # recibido del Paso 2 se convierte a metros con el tirante de este paso
-    # (al recibirlo o al cambiar el tirante). main_window.py lo devuelve al
-    # Paso 2 (PantallaPrediccion.mostrar_conversion) y al diagrama del Paso 1.
-    socavacion_convertida = pyqtSignal(float, object, float, str)
-
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self._spins: dict[str, QDoubleSpinBox] = {}
@@ -184,7 +160,7 @@ class PantallaEntrada(QWidget):
         self._etiquetas: dict[str, tuple] = {}
         self._modo = "disenar"
         # "Costos unitarios (S/)" ahora vive en pantalla_optimizacion.py
-        # (Paso 4). Mientras no se conecte esa pantalla (ver
+        # (Paso 3). Mientras no se conecte esa pantalla (ver
         # conectar_panel_optimizacion()), se guarda aqui el ultimo dict
         # cargado como respaldo, para que construir_caso() siempre tenga un
         # valor valido.
@@ -193,13 +169,6 @@ class PantallaEntrada(QWidget):
         # Punto 5k: valores de cargas de puente / cajuela guardados al
         # marcar "Es alero / muro", para restaurarlos al desmarcar.
         self._valores_antes_muro: Optional[dict] = None
-        # Punto 5a: ultima socavacion local recibida del Paso 2 (None = no
-        # se predijo en esta sesion); sirve para avisar si un "Cargar caso
-        # ejemplo" la va a reemplazar.
-        self._socavacion_predicha: Optional[float] = None
-        #  ultimo ds/h adoptado recibido del Paso 2 (None = no se
-        # predijo); se convierte a metros con self.spin_tirante_socav.
-        self._ds_h_predicho: Optional[float] = None
         self._lado_estribo = None
         self._init_ui()
         self._cargar_caso(CasoDiseno())  # defaults = semilla ejemplo DER, editable
@@ -269,7 +238,7 @@ class PantallaEntrada(QWidget):
         from ui.dialogo_html import DialogoHTML
         DialogoHTML("Valores por defecto y su fuente", html_tabla_defectos(), parent=self).exec_()
 
-    # ---------- enlace con el panel "Costos unitarios" del Paso 4 ----------
+    # ---------- enlace con el panel "Costos unitarios" del Paso 3 ----------
     def conectar_panel_optimizacion(self, pantalla_optimizacion) -> None:
         """Llamado por ui/main_window.py justo despues de crear ambas
         pantallas: enlaza esta pantalla con el panel de costos unitarios que
@@ -305,7 +274,7 @@ class PantallaEntrada(QWidget):
         form.addWidget(self._build_suelo())
         form.addWidget(self._build_relleno_sismo())
         form.addWidget(self._build_cargas())
-        # "Costos unitarios (S/)" se MOVIO al Paso 4 "Optimización" (requisito de
+        # "Costos unitarios (S/)" se MOVIO al Paso 3 "Optimización" (requisito de
         # el proyecto,  tiene mas sentido verlos junto a los resultados
         # de la optimizacion, no aqui). El widget ahora vive en
         # ui/pantalla_optimizacion.py; esta pantalla solo guarda una
@@ -321,7 +290,7 @@ class PantallaEntrada(QWidget):
         # ---- Punto 6: diagrama de geometria
         # DE REFERENCIA junto al formulario, no solo en resultados -- igual
         # que el dibujo acotado del Excel real de ejemplo. Reutiliza
-        # ui/diagrama_estribo.py (ya existente para el Paso 4) mostrando los
+        # ui/diagrama_estribo.py (ya existente para el Paso 3) mostrando los
         # valores SEMILLA que el usuario va llenando en este formulario,
         # actualizandose en vivo (ver _conectar_diagrama_referencia()). No
         # espera a que haya una optimizacion corrida.
@@ -337,7 +306,7 @@ class PantallaEntrada(QWidget):
             "(B, D, Lp, t_sup, t_inf, bpar, hpar, e1, e2, t1, t2, h_losa). "
             "GA/PSO/GWO rediseñan la geometría por completo; este dibujo NO "
             "es el resultado óptimo (ver pestaña \"Diagrama del estribo\" "
-            "del Paso 4 para ese otro dibujo, con el mismo widget)."
+            "del Paso 3 para ese otro dibujo, con el mismo widget)."
         )
         pv.addWidget(self.diagrama_referencia, stretch=1)
         cuerpo.addWidget(panel_diagrama, stretch=2)
@@ -582,7 +551,7 @@ class PantallaEntrada(QWidget):
             ("z_front", "Cota del terreno natural al pie del estribo, lado del cauce (msnm)", 2, 0.5),
             ("cota_name", "NAME: Nivel de aguas máximas extraordinarias del río (msnm)", 2, 0.5),
             ("scour_general", "Socavación general del cauce (m)", 2, 0.05),
-            ("scour_local", "Socavación local en el estribo (m; la predice el Paso 2 o la escribe usted desde su estudio)", 2, 0.05),
+            ("scour_local", "Socavación local en el estribo (m; calculada con la fórmula del expediente o escrita por usted desde su estudio)", 2, 0.05),
             ("scour", "Socavación total de diseño = general + local (m; calculada, no editable)", 2, 0.1),
             ("D", "D: Espesor (altura) de la zapata, dimensión semilla de referencia (m)", 2, 0.05),
             ("B", "B: Ancho total de la zapata, dimensión semilla de referencia (m)", 2, 0.05),
@@ -634,10 +603,9 @@ class PantallaEntrada(QWidget):
             "."
         )
         self._spins["scour_local"].setToolTip(
-            "Socavación local al pie del estribo. Si predice en el Paso 2, el valor se "
-            "copia aquí solo; pero el campo es libre: para verificar un diseño existente "
-            "puede escribir la socavación local de su propio estudio (por ejemplo, la "
-            "calculada con Froehlich o HEC-18). ejemplo DER: 1.10 m (Froehlich)."
+            "Socavación local al pie del estribo, calculada con la fórmula del expediente "
+            "(por ejemplo Froehlich, HIRE, Artamonov o HEC-18) o tomada de su propio "
+            "estudio hidráulico. ejemplo DER: 1.10 m (Froehlich)."
         )
         self._spins["cota_agua_media"].setToolTip(
             "AASHTO C11.5.6 (p. 11-12): en Evento Extremo I (sismo) no se usa el nivel máximo del agua sino el "
@@ -667,60 +635,29 @@ class PantallaEntrada(QWidget):
         for clave in ("scour_general", "scour_local"):
             self._spins[clave].valueChanged.connect(self._actualizar_scour_total)
 
-        # ----  tirante para convertir el
-        # ds/h del Paso 2 a metros. Antes se pedia en el Paso 2 (spin_h); el
-        # Paso 2 ahora pide solo las 5 variables del modelo. NO entra al
-        # motor del estribo ni a CasoDiseno: solo convierte ds/h -> ds. Es el
-        # tirante del flujo junto al estribo en la crecida de diseño (el mismo
-        # h con que se calcularon Fr, L/h y d50/h), no NAME - cota de desplante. ----
-        fila_tirante = (len(especificaciones) + 1) // 2
-        lbl_tir = QLabel("Tirante de agua en el estribo h para la socavación local (m; convierte el ds/h "
-                         "del Paso 2 a metros: ds = h × ds/h):")
-        lbl_tir.setWordWrap(True)
-        f_t = lbl_tir.font(); f_t.setBold(True); lbl_tir.setFont(f_t)
-        grid.addWidget(lbl_tir, fila_tirante, 0)
-        self.spin_tirante_socav = _spin(decimals=3, minimo=0.0, maximo=50.0, paso=0.05)
-        self.spin_tirante_socav.setSpecialValueText("(no ingresado)")
-        self.spin_tirante_socav.setValue(TIRANTE_SOCAVACION_DEFECTO)
-        self.spin_tirante_socav.setStyleSheet(
-            "QDoubleSpinBox { border: 2px solid #29B6F6; background-color: #0B2A3A; }")
-        self.spin_tirante_socav.setToolTip(
-            "Tirante del flujo junto al estribo en la crecida de diseño, del estudio hidráulico: el mismo h "
-            "con que se calcularon Fr = V/√(g·h), L/h y d50/h en el Paso 2. Sirve solo para expresar en metros "
-            "la socavación local predicha (ds = h × ds/h, redondeado hacia arriba al múltiplo de 0.05 m); no "
-            "entra al diseño del estribo. No es NAME − cota de desplante.\n"
-            "Ejemplo: h = 0.80 m y ds/h = 1.50 dan ds = 1.20 m.\n"
-            "Si lo cambia después de predecir, la socavación local se recalcula (salvo que la haya "
-            "escrito a mano).")
-        self.spin_tirante_socav.valueChanged.connect(self._on_tirante_socav_cambiado)
-        grid.addWidget(self.spin_tirante_socav, fila_tirante, 1)
-
         # Nota: el cuadro naranja largo
         # que explicaba que esta geometria es solo semilla/referencia se
         # quito del flujo principal; la misma informacion sigue disponible
-        # como tooltip del grupo y en el menu Ayuda -> "Paso 3" (ver
+        # como tooltip del grupo y en el menu Ayuda -> "Paso 2" (ver
         # ui/ayuda.py).
         grupo.setToolTip(
             "Estas dimensiones son solo la geometría de REFERENCIA/semilla "
             "(para el reporte óptimo vs. real). GA/PSO/GWO rediseñan B, Lp, D, "
             "t_inf, t_sup, hc, ov y h_dent por completo dentro de un espacio de "
             "búsqueda que el motor deriva automáticamente de H (no es editable "
-            "aquí). Ver menú Ayuda → \"Paso 3: Diseño del estribo\" para más "
+            "aquí). Ver menú Ayuda → \"Paso 2: Diseño del estribo\" para más "
             "detalle."
         )
 
-        # ---- origen del valor de "scour" (fusion SOCAV-PERÚ): deja explicito
-        # si el numero en el campo vino de la Pantalla 1 (prediccion ds/h,
-        # Modulo A) o de un caso cargado/editado a mano -- esto SI es
-        # informacion funcional/dinamica (cambia segun lo que hizo el
-        # usuario), no una nota estatica, asi que se mantiene visible. ----
+        # ---- origen del valor de "scour": deja explicito que viene de un caso
+        # cargado o de lo escrito a mano (formula del expediente). ----
         self.lbl_origen_scour = QLabel(
-            "Socavación: valores por defecto / editados manualmente "
-            "(aún no se predijo la socavación local en el Paso 2 de esta sesión)."
+            "Socavación: valores por defecto / escritos a mano "
+            "(calcule la local con la fórmula del expediente e ingrésela)."
         )
         self.lbl_origen_scour.setWordWrap(True)
         self.lbl_origen_scour.setObjectName("advertencia")
-        grid.addWidget(self.lbl_origen_scour, (len(especificaciones) + 1) // 2 + 1, 0, 1, 4)
+        grid.addWidget(self.lbl_origen_scour, (len(especificaciones) + 1) // 2, 0, 1, 4)
         # Auditoria normativa A3: socavacion que se combina con el sismo
         h_ss = QHBoxLayout()
         lbl_ss = QLabel("Socavación que se combina con el sismo (Evento Extremo I):")
@@ -736,7 +673,7 @@ class PantallaEntrada(QWidget):
             "Resistencia y Servicio se usa siempre la socavación total."
         )
         h_ss.addWidget(self.combo_socav_sismo, stretch=1)
-        grid.addLayout(h_ss, (len(especificaciones) + 1) // 2 + 2, 0, 1, 4)
+        grid.addLayout(h_ss, (len(especificaciones) + 1) // 2 + 1, 0, 1, 4)
         # Ciclopeo opcional
         self.chk_ciclopeo = QCheckBox(
             "Permitir mejoramiento de la cimentación con concreto ciclópeo (falsa zapata) al optimizar")
@@ -945,7 +882,7 @@ class PantallaEntrada(QWidget):
         # se define la ubicacion/Zona E.030) se quitaron del flujo principal
         # -- la informacion sigue disponible como tooltip de los campos
         # concretos a los que corresponde, y completa en el menu Ayuda ->
-        # "Paso 3: Diseño del estribo" (ver ui/ayuda.py).
+        # "Paso 2: Diseño del estribo" (ver ui/ayuda.py).
         self._spins["beta"].setToolTip(
             "β: Pendiente del relleno sobre el talón, medida desde la "
             "horizontal (°). Editable (antes quedaba fijo "
@@ -999,7 +936,7 @@ class PantallaEntrada(QWidget):
         # Nota: el cuadro naranja con
         # NOTA_CARGA_PEATONAL ya no se muestra siempre que se marca la
         # casilla -- se movio a tooltip (del checkbox y del campo PLL+IM,
-        # abajo) y al menu Ayuda -> "Paso 3", sin perder el texto.
+        # abajo) y al menu Ayuda -> "Paso 2", sin perder el texto.
         self.chk_vereda = QCheckBox("¿El puente tiene vereda peatonal?")
         self.chk_vereda.setToolTip(NOTA_CARGA_PEATONAL)
         v.addWidget(self.chk_vereda)
@@ -1057,7 +994,7 @@ class PantallaEntrada(QWidget):
             lbl.setWordWrap(True)
             if negrita:
                 # criterio de diseno ( revision de capturas en vivo
-                # del Paso 3): las etiquetas de "Geometria del cauce / cota /
+                # del Paso 2): las etiquetas de "Geometria del cauce / cota /
                 # semilla de referencia", "Suelo de fundacion (EMS)" y
                 # "Relleno estructural, beta/theta y sismicidad" se leen mal
                 # en texto normal -- "se pierden un poco" frente al resto de
@@ -1402,7 +1339,6 @@ class PantallaEntrada(QWidget):
             self.txt_nombre.setText(nombre.strip())
 
     def _cargar_caso(self, caso: CasoDiseno, desde_boton: bool = False) -> None:
-        local_predicha = self._socavacion_predicha
         self.txt_nombre.setText(caso.nombre)
         # El caso cargado manda: se fija la casilla SIN disparar el
         # guardado/puesta en 0 de _on_toggle_muro (los valores del caso ya
@@ -1449,7 +1385,7 @@ class PantallaEntrada(QWidget):
         if hasattr(self, "lbl_predim"):
             self.lbl_predim.setText("")
         self._programar_estimacion()
-        # Costos unitarios: el widget ahora vive en el panel del Paso 4
+        # Costos unitarios: el widget ahora vive en el panel del Paso 3
         # (pantalla_optimizacion.py); se guarda el dict aqui y, si el panel
         # ya esta enlazado (conectar_panel_optimizacion()), se empuja de
         # inmediato para que "Cargar caso ejemplo" / "Vaciar" tambien
@@ -1480,119 +1416,7 @@ class PantallaEntrada(QWidget):
                 f"Socavación: general {caso.scour_general:.2f} m + local {caso.scour_local:.2f} m = "
                 f"total {self._spins['scour'].value():.2f} m, del caso cargado \"{caso.nombre}\"."
             )
-            # Punto 5a: no pisar EN SILENCIO la socavacion local predicha en
-            # el Paso 2. Si habia una y el caso cargado trae otra, se avisa.
-            if desde_boton and local_predicha is not None and abs(local_predicha - caso.scour_local) > 1e-9:
-                texto += (
-                    f" ⚠ Reemplazó la socavación local predicha en el Paso 2 ({local_predicha:.2f} m). "
-                    "Para volver a usarla, escríbala en \"Socavación local\" o presione de nuevo "
-                    "\"Predecir ds/h\" en el Paso 2."
-                )
-                QMessageBox.information(
-                    self, "Socavación local reemplazada",
-                    f"El caso cargado trae su propia socavación local ({caso.scour_local:.2f} m), "
-                    f"que reemplaza a la predicha en el Paso 2 ({local_predicha:.2f} m).\n\n"
-                    "Para volver a usar la predicha, escríbala en \"Socavación local\" o "
-                    "presione de nuevo \"Predecir ds/h\" en el Paso 2.",
-                )
-                self._socavacion_predicha = None
-                self._ds_h_predicho = None   #  ya no se reconvierte al cambiar el tirante
             self.lbl_origen_scour.setText(texto)
-
-    # ------------------------------------------------------------------
-    # INTEGRACION con la Pantalla 1 (prediccion ds/h, Modulo A)
-    # ------------------------------------------------------------------
-    def establecer_socavacion_predicha(self, valor_m: float, ds_h: float, texto_origen: str) -> None:
-        """Puebla el campo `scour` (socavacion de diseno, en metros) con el
-        valor predicho en la Pantalla 1, SIN bloquear el spinbox -- el
-        usuario puede seguir editandolo a mano. Llamado por
-        ui/main_window.py al recibir PantallaPrediccion.prediccion_lista()."""
-        # Punto 5a: el Paso 2 predice la socavacion
-        # LOCAL; va al campo "Socavación local" y la total se recalcula
-        # (= general + local). Antes se escribia directo en la total.
-        spin_local = self._spins.get("scour_local")
-        if spin_local is None:
-            return
-        spin_local.setValue(float(valor_m))
-        self._socavacion_predicha = float(valor_m)
-        self._actualizar_scour_total()
-        self.lbl_origen_scour.setText(
-            f"Socavación local: {valor_m:.2f} m, {texto_origen}. Total de diseño = general "
-            f"{self._spins['scour_general'].value():.2f} m + local {valor_m:.2f} m = "
-            f"{self._spins['scour'].value():.2f} m. Editable a mano."
-        )
-
-    def establecer_socavacion_relativa(self, ds_h: float) -> None:
-        """ recibe el ds/h ADOPTADO del Paso 2 (que ya no pide el
-        tirante) y lo convierte a metros con el tirante de este paso. Llamado
-        por ui/main_window.py al recibir PantallaPrediccion.prediccion_lista."""
-        self._ds_h_predicho = max(float(ds_h), 0.0)
-        self._convertir_socavacion_predicha()
-
-    def tirante_socavacion(self) -> float:
-        return float(self.spin_tirante_socav.value())
-
-    def _convertir_socavacion_predicha(self) -> None:
-        if self._ds_h_predicho is None:
-            return
-        from core_socavacion.dominio_validez import redondear_arriba
-        try:
-            from config_socavacion import RANGO_TIRANTE
-        except ImportError:  # pragma: no cover
-            RANGO_TIRANTE = dict(dataset_min=0.0, dataset_max=100.0)
-        ds_h = self._ds_h_predicho
-        h = self.tirante_socavacion()
-        if h <= 0:
-            self.lbl_origen_scour.setText(
-                f"⚠ El Paso 2 predijo ds/h = {ds_h:.4f}, pero el \"Tirante de agua en el estribo h\" está en 0: "
-                "ingréselo para convertir la socavación local a metros (o escriba la socavación local a mano).")
-            self.socavacion_convertida.emit(ds_h, None, 0.0, "")
-            return
-        # Mismo criterio de siempre: hacia arriba al multiplo de 0.05 m
-        # (core_socavacion/dominio_validez.redondear_arriba; nunca hacia abajo).
-        ds_m = redondear_arriba(ds_h * h)
-        avisos = ""
-        if not (RANGO_TIRANTE["dataset_min"] <= h <= RANGO_TIRANTE["dataset_max"]):
-            avisos = (f"⚠ Tirante h = {h:g} m fuera del rango de los expedientes de entrenamiento "
-                      f"[{RANGO_TIRANTE['dataset_min']:g}, {RANGO_TIRANTE['dataset_max']:g}] m: ds = (ds/h)·h es una "
-                      "extrapolación; contrástela con el método de cálculo del expediente.")
-        self.establecer_socavacion_predicha(
-            ds_m, ds_h, f"del Paso 2 (ds/h adoptado = {ds_h:.4f}) × tirante h = {h:.3f} m de este paso, "
-                        "redondeado hacia arriba a 0.05 m")
-        if avisos:
-            self.lbl_origen_scour.setText(self.lbl_origen_scour.text() + " " + avisos)
-        self.socavacion_convertida.emit(ds_h, ds_m, h, avisos)
-
-    def _on_tirante_socav_cambiado(self, *_a) -> None:
-        """Si la socavacion local sigue siendo la convertida del Paso 2 (no se
-        escribio a mano ni la reemplazo un caso cargado), se recalcula."""
-        if self._ds_h_predicho is None or self._socavacion_predicha is None:
-            return
-        actual = self._spins["scour_local"].value()
-        if abs(actual - self._socavacion_predicha) > 1e-6:
-            return   # editada a mano: no se pisa
-        self._convertir_socavacion_predicha()
-
-    def sincronizar_lado_desde_prediccion(self, lado: str) -> None:
-        """Correccion  (prueba de robustez): el estribo elegido en
-        el Paso 2 ("Estribo evaluado") no llegaba al Paso 3, asi que se podia
-        predecir la socavacion del estribo IZQUIERDO y optimizar el DERECHO
-        sin ningun aviso. Ahora: si el Paso 3 aun no tiene lado, se
-        preselecciona el del Paso 2; si ya tiene OTRO lado, no se cambia
-        (decision del usuario) pero se advierte la discrepancia."""
-        if not lado:
-            return
-        actual = self.combo_lado_estribo.currentData()
-        if not actual:
-            idx = self.combo_lado_estribo.findData(lado)
-            if idx >= 0:
-                self.combo_lado_estribo.setCurrentIndex(idx)
-        elif actual != lado:
-            self.lbl_origen_scour.setText(
-                self.lbl_origen_scour.text()
-                + f" ⚠ Atención: la socavación se predijo para el estribo {lado} "
-                f"(Paso 2), pero en este paso está elegido el estribo {actual}."
-            )
 
     def construir_caso(self) -> CasoDiseno:
         """Lee todos los widgets y construye un CasoDiseno nuevo."""
@@ -1605,7 +1429,7 @@ class PantallaEntrada(QWidget):
         # total = general + local (punto 5a), sin depender de que el spin
         # de solo lectura ya este actualizado
         valores["scour"] = round(valores["scour_general"] + valores["scour_local"], 6)
-        # Costos unitarios: leidos del panel del Paso 4 si ya esta enlazado
+        # Costos unitarios: leidos del panel del Paso 3 si ya esta enlazado
         # (ver conectar_panel_optimizacion()); si por alguna razon todavia no
         # lo esta (no deberia pasar en main_window.py), se cae al ultimo
         # dict cargado como respaldo en vez de reventar.
@@ -1701,7 +1525,7 @@ class PantallaEntrada(QWidget):
         # caso_tiene_errores_bloqueantes() existia en core/validador.py pero
         # nunca se llamaba desde aqui, asi que p.ej. H=0 pasaba sin aviso y
         # el error aparecia recien adentro del motor congelado, en texto
-        # tecnico, en la pestaña "Resultados" del Paso 4.
+        # tecnico, en la pestaña "Resultados" del Paso 3.
         error_bloqueante = caso_tiene_errores_bloqueantes(caso)
         if error_bloqueante:
             self.lbl_advertencias.setText("⚠ No se ejecutó: " + error_bloqueante)

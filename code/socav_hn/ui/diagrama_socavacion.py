@@ -2,9 +2,9 @@
 """
 Diagrama dinamico de seccion transversal: puente (tablero + estribo) + rio
 (con agua animada) + hueco de socavacion. Dibujado con QPainter (sin
-dependencias extra) para que se actualice cada vez que el usuario presiona
-"Predecir ds/h", mostrando la profundidad de socavacion (ds) calculada de
-forma proporcional al valor numerico del resultado.
+dependencias extra). Es un esquema ilustrativo del rio, el estribo y la
+socavacion; si se le pasa un valor de ds/h (o ds en metros) lo dibuja de
+forma proporcional.
 
 criterio de diseno: "tendriamos que representar una imagen
 de un puente, un rio y ver la socavacion" -- representacion GRAFICA
@@ -72,8 +72,7 @@ COLOR_BARANDA_OSCURA = QColor("#95A5A6")
 class DiagramaSocavacion(QWidget):
     """Esquema de seccion transversal rio + estribo + hueco de socavacion.
 
-    `ds_h` es la socavacion relativa (adimensional, siempre disponible tras
-    predecir). `ds_abs_m` y `h_m` son opcionales: si el usuario ingreso el
+    `ds_h` es la socavacion relativa (adimensional, opcional). `ds_abs_m` y `h_m` son opcionales: si el usuario ingreso el
     tirante, se muestra la profundidad en metros; si no, se muestra la
     proporcion ds/h de forma esquematica, sin unidad absoluta.
     """
@@ -98,16 +97,14 @@ class DiagramaSocavacion(QWidget):
         # poco mas... tenemos mucho espacio para poder aprovechar"; y de
         # nuevo en esta ronda, porque debajo del diagrama seguia quedando
         # espacio vertical vacio sin usar en el panel (ver tambien los
-        # stretch factors ajustados en ui/pantalla_proyecto.py y
-        # ui/pantalla_prediccion.py, que antes dejaban ese espacio como
+        # stretch factors ajustados en ui/pantalla_proyecto.py, que antes dejaba ese espacio como
         # relleno en vez de cederlo al diagrama).
         self.setMinimumHeight(640)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self._ds_h: Optional[float] = None
         self._ds_abs_m: Optional[float] = None
         self._h_m: Optional[float] = None
-        # Estribo evaluado ("Izquierdo"/"Derecho"/None), ver combo
-        # "Estribo evaluado" del Paso 2 (ui/pantalla_prediccion.py) --
+        # Estribo evaluado ("Izquierdo"/"Derecho"/None) --
         # correccion  del proyecto: resaltar en el dibujo cual de los
         # dos estribos es el que se esta calculando.
         self._lado_estribo: Optional[str] = None
@@ -235,8 +232,7 @@ class DiagramaSocavacion(QWidget):
         x_punta_der = w * 0.63
 
         # Correccion 2: el pozo de socavacion se dibuja
-        # junto al estribo REALMENTE EVALUADO (combo "Estribo evaluado" del
-        # Paso 2, ver ui/pantalla_prediccion.py -> `self._lado_estribo`),
+        # junto al estribo REALMENTE EVALUADO (`self._lado_estribo`),
         # no en un lugar ambiguo. Sin seleccion (Paso 1, o combo en "sin
         # especificar") se asume "Derecho" por defecto, el mismo lado que
         # ya se dibujaba antes de este cambio.
@@ -413,11 +409,11 @@ class DiagramaSocavacion(QWidget):
         # (`DiagramaEstribo.dibujar_perfil`), en vez de una silueta propia
         # esquematica -- criterio de diseno ( revision de
         # capturas en vivo): primero, que el estribo reutilice el dibujo
-        # real del Paso 3/4 (ya aplicado); despues, que se vean los DOS
-        # estribos de un puente real, no uno aislado. En Paso 1/2 todavia
+        # real del Paso 2/3 (ya aplicado); despues, que se vean los DOS
+        # estribos de un puente real, no uno aislado. En Paso 1 todavia
         # no hay un diseño optimizado, asi que ambos usan la geometria de
         # referencia/semilla (`DiagramaEstribo._DEFAULT`) -- la MISMA que
-        # se ve en el Paso 3/4 antes de correr la optimizacion. El estribo
+        # se ve en el Paso 2/3 antes de correr la optimizacion. El estribo
         # REALMENTE EVALUADO (`lado_pozo`, ver combo del Paso 2) se resalta
         # con un reborde de acento y la etiqueta "✓ Evaluado"; el otro se
         # atenua (opacidad reducida) una vez que hay una prediccion -- asi
@@ -580,7 +576,7 @@ class DiagramaSocavacion(QWidget):
 
             # --- Cuerpo del estribo (zapata + pantalla + cajuela +
             # parapeto): MISMA rutina de dibujo que ui/diagrama_estribo.py
-            # (Paso 3/4/5), sin cotas/etiquetas de orientacion (este
+            # (Paso 2/3/4), sin cotas/etiquetas de orientacion (este
             # diagrama ya tiene sus propias cotas de ds/h y h).
             geom_estribo = DiagramaEstribo.dibujar_perfil(
                 painter, p_estribo, X_e, Y_e, con_cotas=False, con_etiquetas=False,
@@ -662,8 +658,8 @@ class DiagramaSocavacion(QWidget):
         # expuesta cuando la socavacion predicha ds (en metros) alcanza o
         # supera esa misma profundidad de desplante D. Aqui se usa el D de
         # la geometria de referencia dibujada (`p_estribo["D"]`, la unica
-        # disponible en Paso 1/2, antes de correr el diseño/optimizacion
-        # del Paso 3/4 sobre el caso real).
+        # disponible en Paso 1, antes de correr el diseño/optimizacion
+        # del Paso 2/3 sobre el caso real).
         #
         # Solo se evalua si se conoce ds en METROS (`ds_abs_m`, que
         # requiere que el usuario haya ingresado el tirante h): con solo
@@ -905,7 +901,7 @@ class DiagramaSocavacion(QWidget):
         # que sobresale formando un nicho en "U". Ademas, a la escala tipica
         # de este diagrama bpar (0.20-0.30 m reales) cae en apenas ~13 px de
         # ancho, mas delgado que el propio borde de los demas elementos, y
-        # este diagrama (a diferencia de ui/diagrama_estribo.py, Paso 3/4/5)
+        # este diagrama (a diferencia de ui/diagrama_estribo.py, Paso 2/3/4)
         # NUNCA tuvo ninguna etiqueta de texto identificando el parapeto
         # (con_etiquetas=False en la llamada a dibujar_perfil mas arriba) --
         # asi que tampoco habia ningun "Parapeto" escrito que ayudara a
@@ -914,7 +910,7 @@ class DiagramaSocavacion(QWidget):
         # correctamente" (Paso 1, ver 541.png).
         #
         # Correccion: color teal propio (COLOR_PARAPETO*, definido en
-        # ui/diagrama_estribo.py para que Paso 1/2/3/4/5 se vean
+        # ui/diagrama_estribo.py para que Paso 1/2/3/4 se vean
         # consistentes), ensanche visual minimo esquematico
         # (ANCHO_MIN_PARAPETO_PX, misma constante que usa dibujar_perfil) y
         # una etiqueta corta "Parapeto" junto a la pared.
@@ -1022,12 +1018,12 @@ class DiagramaSocavacion(QWidget):
         painter.setFont(QFont("Arial", 9, QFont.Bold))
         painter.setPen(QColor(UI_COLORS["danger"]))
         if self._ds_h is None:
-            texto = "Presiona \"Predecir ds/h\" para dibujar la socavación"
+            texto = "Esquema ilustrativo: la socavación local se ingresa en el Paso 2 (Diseño del estribo)"
             painter.setPen(QColor(UI_COLORS["text_secondary"]))
         elif self._ds_abs_m is not None:
             texto = f"ds ≈ {self._ds_abs_m:.3f} m  (ds/h = {self._ds_h:.4f}, h = {self._h_m:.3f} m)"
         else:
-            texto = f"ds/h ≈ {self._ds_h:.4f}  (esquemático: ds en metros con el tirante h del Paso 3)"
+            texto = f"ds/h ≈ {self._ds_h:.4f}  (esquemático: ds en metros con el tirante h)"
         painter.drawText(
             QRectF(margen_x, fondo_canvas_y - 2, w - 2 * margen_x, 20),
             Qt.AlignLeft, texto,
@@ -1039,7 +1035,7 @@ class DiagramaSocavacion(QWidget):
     # Lineas de cota (dibujo tecnico acotado), mismo estilo/helper que
     # ui/diagrama_estribo.py ( criterio de diseno: "el diagrama
     # de socavacion no se ve con calidad profesional, mejoralo al nivel del
-    # diagrama del estribo del Paso 4") -- travesanos perpendiculares en
+    # diagrama del estribo del Paso 3") -- travesanos perpendiculares en
     # vez de flechas abiertas, fuente Consolas 8 (int, no float: un tamano
     # de fuente float causo un crash nativo intermitente en diagrama_estribo.py,
     # ver material no publicado seccion 9.6).

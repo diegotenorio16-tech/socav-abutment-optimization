@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 ui/pantalla_proyecto.py
-Paso 1/4 de SOCAV-PERÚ: datos generales del proyecto / puente y ubicacion
+Paso 1 de SOCAV-PERÚ: datos generales del proyecto / puente y ubicacion
 (Departamento -> Provincia -> Distrito), usando core/zonificacion.py para
 autocompletar la Zona E.030 / factor Z de referencia.
 
@@ -16,7 +16,7 @@ core/zonificacion.py, solo cambiaron de pantalla.
 IMPORTANTE (sin cambios de comportamiento): la Zona E.030 mostrada aqui
 sigue siendo SOLO REFERENCIA. El PGA / F_pga que realmente usa el calculo
 sismico del estribo (Manual de Puentes MTC 2018) sigue siendo entrada
-MANUAL del usuario en el Paso 3 "Diseño del estribo" -- este paso NO
+MANUAL del usuario en el Paso 2 "Diseño del estribo" -- este paso NO
 autocompleta esos campos (ver core/zonificacion.py y
 material no publicado para el
 porque).
@@ -36,7 +36,7 @@ from ui.diagrama_socavacion import DiagramaSocavacion
 
 
 class PantallaProyecto(QWidget):
-    """Paso 1/4: nombre del proyecto/puente + ubicacion Departamento ->
+    """Paso 1: nombre del proyecto/puente + ubicacion Departamento ->
     Provincia -> Distrito -> Zona E.030 (referencial)."""
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
@@ -81,7 +81,7 @@ class PantallaProyecto(QWidget):
         scroll.setWidget(contenedor)
         layout_externo.addWidget(scroll)
 
-    # ---------- esquema rio-estribo-socavacion (mismo widget del Paso 2,
+    # ---------- esquema rio-estribo-socavacion (esquema ilustrativo,
     # criterio de diseno  "debe aparecer tambien en el Paso 1",
     # para que el usuario ya vea desde el inicio del flujo que proyecto es
     # -- rio, estribo y el fenomeno de socavacion que se va a modelar) ----
@@ -103,7 +103,7 @@ class PantallaProyecto(QWidget):
 
     def detener_animacion(self) -> None:
         """Detiene el QTimer de la animacion del agua de este diagrama al
-        cerrar la ventana (mismo patron que PantallaPrediccion, Paso 2)."""
+        cerrar la ventana ."""
         if hasattr(self, "diagrama"):
             self.diagrama.detener_animacion()
 
@@ -121,8 +121,8 @@ class PantallaProyecto(QWidget):
             "Ej. Puente de ejemplo"
         )
         self.txt_proyecto.setToolTip(
-            "Nombre único del proyecto: al escribirlo aquí se copia al Paso 2 "
-            "\"Socavación\" y al Paso 3 \"Diseño del estribo\" (allí se puede "
+            "Nombre único del proyecto: al escribirlo aquí se copia al "
+            "Paso 2 \"Diseño del estribo\" (allí se puede "
             "ajustar). Aparece en los resultados y en los reportes PDF."
         )
         grid.addWidget(self.txt_proyecto, 0, 1)
@@ -168,7 +168,7 @@ class PantallaProyecto(QWidget):
         self.lbl_zona_e030.setWordWrap(True)
         self.lbl_zona_e030.setToolTip(
             "SOLO referencia; el PGA del Manual de Puentes MTC 2018 (campo "
-            "en el Paso 3 \"Diseño del estribo\") sigue siendo entrada "
+            "en el Paso 2 \"Diseño del estribo\") sigue siendo entrada "
             "manual del usuario, no se autocompleta aquí. Ver menú Ayuda → "
             "\"Paso 1: Proyecto\" para más detalle."
         )
