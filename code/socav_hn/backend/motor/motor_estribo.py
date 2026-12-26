@@ -21,6 +21,87 @@ except Exception:  # pragma: no cover
 RAD = math.pi / 180.0
 GW = 1.0  # peso unitario del agua, t/m3
 
+# ============================================================================
+# DENTELLON COMPLETO
+# Configuración del modelado del dentellón. SIN la variable de entorno SOCAV_DENTELLON se usa el
+# preset "completo"; SOCAV_DENTELLON=original desactiva todo lo de abajo.
+#   SOCAV_DENTELLON=completo                      -> preset por omisión
+#   SOCAV_DENTELLON={"preset":"completo","kp_metodo":"coulomb"}   -> preset + cambios
+#   SOCAV_DENTELLON={"momento_pasivo":"requerido"}                -> sobre "original"
+# Se lee del entorno (no del caso) para que lo hereden los procesos hijos de una campaña.
+# ============================================================================
+import os as _os
+import json as _json
+
+DENT_ORIGINAL = dict(
+    # --- estabilidad (motor_estribo) ---
+    momento_pasivo=False,        # False | "requerido" | "total": momento de Rd respecto de la base (volcamiento, e)
+    phi_ep_ext=None,             # None = norma (1.0 en Evento Extremo); número = φep fijo en EV I (p. ej. 0.50)
+    socav_ee_dent="norma",       # "norma": mitad de la socavación en EV I (A3); "total": la de Resistencia, solo para el dentellón
+    kp_metodo="rankine",         # "rankine" | "coulomb" (cuña con δ = kp_delta_frac·φ, δ <= φ/2: AASHTO 3.11.5.4)
+    kp_delta_frac=0.5,           # δ/φ para Coulomb (tope 0.5, AASHTO 3.11.5.4 y Manual MTC 2.4.4.1.5.4)
+    activo_posterior=False,      # empuje activo sobre la cara posterior del dentellón (bajo la base)
+    mc_mov_pasivo=1.0,           # factor de movilización del pasivo en el Monte Carlo (C10.6.3.4: ~0.50)
+    # --- verificación estructural del dentellón (diseno_estribo.dentellon_detalle) ---
+    estructural_completa=False,  # True: γ de carga, fisuración, cortante por fricción en la junta, anclaje
+    fisuracion_dent=True,        # Con estructural_completa, ¿la fisuración del dentellón (AASHTO 5.6.7) es restricción?
+                                 #   True = sí (comportamiento anterior); False = se calcula pero NO restringe (fuera de alcance). El preset
+                                 #   COMPLETO la pone en False. Solo afecta al dentellón; la fisuración de pantalla/talón/punta es del original.
+    gamma_dent_res=1.0,          # γ sobre el pasivo nominal en Resistencia (1.50 = γEH de COMBOS)
+    gamma_dent_ext=1.0,          # γ en Evento Extremo I
+    junta="no_rugosa",           # "no_rugosa" | "rugosa" | "monolitica" (AASHTO 5.7.4.4)
+    # --- costo (diseno_estribo.costo) ---
+    dent_sobreancho=0.0,         # m por lado de sobreexcavación de la zanja (0 = como el original)
+    dent_excav_factor=1.0,       # multiplicador de (excav + elimin) para el volumen de la zanja del dentellón
+    dent_entibado_pu=0.0,        # S/ por m2 de pared de zanja (2·h_dent) por entibado/desvío; 0 = no se cobra
+)
+DENT_COMPLETO = dict(
+    DENT_ORIGINAL,
+    momento_pasivo="requerido",
+    socav_ee_dent="total",
+    estructural_completa=True, gamma_dent_res=1.50, gamma_dent_ext=1.00, junta="no_rugosa",
+    fisuracion_dent=False,       # Fisuración del dentellón fuera de alcance; True = sensibilidad
+)
+
+
+# ---- Por omisión el motor usa el dentellón completo.
+# Sin variable de entorno se usa el preset "completo".
+# SOCAV_DENTELLON=original reproduce el motor original bit a bit (regresión). Lo que sigue SIN fuente leída
+# (criterio propio, no de la norma) queda listado y se imprime en el manifiesto de toda campaña:
+DENT_PENDIENTES_DE_FUENTE = (
+    "regla de fuerza pasiva MOVILIZADA para el momento (modo 'requerido'): criterio propio, sin artículo",
+    "γ = 1,50 sobre el pasivo nominal en Resistencia y 1,00 en EV I: se tomó de COMBOS (γEH); Tabla 3.4.1 no releída",
+    "fisuración del dentellón (AASHTO 5.6.7 / 5.6.3): APAGADA como restricción en el preset completo (fisuracion_dent=False); artículo no releído; activable como sensibilidad",
+    "empuje activo posterior sobre la cara del dentellón: criterio propio (apagado por omisión)",
+    "espiral logarítmica del Manual MTC 2.8.1.1.14.5 para pasivo sísmico con embebido >= 1,524 m: NO implementada",
+    "Kp por defecto sigue Rankine; Coulomb (δ = φ/2, AASHTO 3.11.5.4 leída) es opcional: no adoptado",
+    "tope constructivo de h_dent (la auditoría sugería 1,50-2,00 m; el espacio de diseño llega a 3,75 m)",
+    "precios de excavación bajo agua / entibado / desvío: sin dato (dent_entibado_pu = 0, dent_excav_factor = 1)",
+)
+DENT_DEFECTO_V40 = "completo"
+
+
+def _cargar_dent():
+    cfg = dict(DENT_ORIGINAL)
+    raw = _os.environ.get("SOCAV_DENTELLON", "").strip() or DENT_DEFECTO_V40
+    if not raw:
+        return cfg
+    if raw.lower() == "completo":
+        return dict(DENT_COMPLETO)
+    if raw.lower() == "original":
+        return cfg
+    d = _json.loads(raw)
+    base = DENT_COMPLETO if str(d.pop("preset", "original")).lower() == "completo" else DENT_ORIGINAL
+    cfg = dict(base)
+    bad = set(d) - set(DENT_ORIGINAL)
+    if bad:
+        raise ValueError(f"SOCAV_DENTELLON: llaves desconocidas {sorted(bad)}")
+    cfg.update(d)
+    return cfg
+
+
+DENT = _cargar_dent()
+
 
 # ---------------------------------------------------------------- utilidades
 def _is_t(*a):
@@ -82,6 +163,28 @@ def ka_coulomb(phi, delta=0.0, beta=0.0, theta=90.0):
 
 def kp_rankine(phi):
     return tan((45 + phi / 2) * RAD) ** 2
+
+
+def kp_coulomb_pasivo(phi, delta_frac=0.5):
+    """Kp de Coulomb (teoría de la cuña), cara vertical y relleno horizontal, con δ = delta_frac·φ.
+    AASHTO 3.11.5.4 (PDF p. 178, impresa 3-124): con teoría de la cuña "the limiting value of the wall
+    friction angle should not be taken larger than one-half the angle of internal friction"; C3.11.5.4:
+    las soluciones de cuña son inexactas y no conservadoras con δ grande. Manual MTC 2.4.4.1.5.4 (p. 127)
+    repite el texto. Kp = cos²φ / {cosδ·[1 − sqrt(sin(φ+δ)·sinφ / cosδ)]²}."""
+    f = phi * RAD
+    d = min(float(delta_frac), 0.5) * f
+    r = (1 - sqrt(sin(f + d) * sin(f) / cos(d))) ** 2
+    return cos(f) ** 2 / (cos(d) * r)
+
+
+def kp_pasivo(p):
+    """Kp usado para el pasivo del dentellón y del suelo frontal. Rankine (original) o Coulomb con
+    δ <= φ/2 según DENT["kp_metodo"]. Suelo cohesivo no drenado: Kp = 1 (auditoría A7)."""
+    if p.get("tipo_suelo") == "cohesivo":
+        return 1.0
+    if DENT["kp_metodo"] == "coulomb":
+        return kp_coulomb_pasivo(p["phif"], DENT["kp_delta_frac"])
+    return kp_rankine(p["phif"])
 
 
 def kae_mo(phi, delta, kh, kv=0.0, i=0.0, beta_w=0.0):
@@ -325,19 +428,57 @@ def cargas(p):
     PEQ = (p["PDC"] + p["PDW"]) * kh0             # AASHTO 3.10.9 (As = Fpga PGA)
     Hh = [("LSx", LSx, Ht / 2), ("EH", EH, yEH), ("EQ", EQt, Ht / 2), ("EQ", PIRf, yPIR),
           ("EQ", PEQ, Y + p["H"] - p["hpar"]), ("BR", p["BR"], Y + p["H"] + p["hBR"])]
+    # DENTELLON COMPLETO (opción): empuje activo sobre la cara posterior del dentellón, bajo la base
+    # (el suelo detrás del diente se expande cuando el estribo se desplaza hacia la punta). Se agrega AL
+    # FINAL de la lista (el índice 4 = PEQ lo usa evaluar() con sin_puente). y < 0: bajo la base.
+    if DENT["activo_posterior"] and float(p.get("hdent", 0.0) or 0.0) > 0.0:
+        dEA, y_dEA = empuje_activo_dentellon(p, Ht, hw)
+        Hh.append(("EH", dEA, -y_dEA))
     return dict(V=V, H=Hh, Ka=Ka, KAE=KAE, kh=kh, kh0=kh0, EH=EH, yEH=yEH, LSx=LSx, PAE=PAE,
                 PIR=PIR, PIRf=PIRf, EQt=EQt, PEQ=PEQ, U=U, Wdc=Wdc, Wev=Wev, Wevh=Wevh,
                 yPIR=yPIR, caso1=caso1, geo=g, xseat=xseat, LSy=LSy, Ht=Ht, Bt=Bt, hw=hw)
 
 
+def empuje_activo_dentellon(p, Ht, hw, n=16):
+    """DENTELLON COMPLETO. Empuje activo (t/m) sobre la cara posterior del dentellón, entre la base (z = 0)
+    y z = h_dent, y altura de su resultante bajo la base. Rankine activo del suelo de cimentación con
+    cohesión (corte de tracción): σa(z) = Ka·σ'v(z) − 2c·sqrt(Ka) >= 0, σ'v(z) = σ'v(base) + γ'f·z, con
+    σ'v(base) = γs·(Ht − hw) + (γs − γw)·hw (suelo del relleno sobre la base; mismo criterio de agua que
+    empuje_efectivo). Sin sobrecarga viva ni incremento sísmico en este tramo [N]. Integración por n
+    puntos medios (sirve con tensores)."""
+    hd = float(p["hdent"])
+    hwc = vmin(vmax(hw, 0.0), Ht)
+    sv0 = p["gs"] * (Ht - hwc) + (p["gs"] - GW) * hwc
+    Ka = 1.0 if p.get("tipo_suelo") == "cohesivo" else tan((45 - p["phif"] / 2) * RAD) ** 2
+    gsubf = p["gfsat"] - GW
+    c2 = 2 * p["cf"] * sqrt(Ka)
+    F = 0.0
+    M = 0.0
+    for i in range(n):
+        z = (i + 0.5) * hd / n
+        s = clip(Ka * (sv0 + gsubf * z) - c2, 0.0, None)
+        F = F + s * hd / n
+        M = M + s * z * hd / n
+    arm = where(F > 1e-12, M / clip(F, 1e-12, None), 0.0)
+    return F, arm
+
+
 def _pasivo(p, z1, z2):
     # Auditoría A7: suelo cohesivo en condición no drenada (phi = 0, Kp = 1, c = Su)
-    Kp = 1.0 if p.get("tipo_suelo") == "cohesivo" else kp_rankine(p["phif"])
+    Kp = kp_pasivo(p)    # DENTELLON COMPLETO: Rankine (original) o Coulomb δ <= φ/2 según DENT
     gsub = p["gfsat"] - GW
     return gsub * Kp * (z2 ** 2 - z1 ** 2) / 2 + 2 * p["cf"] * sqrt(Kp) * (z2 - z1)
 
 
-def _h_frontal_sis(p):
+def _pasivo_zp(p, z1, z2):
+    """DENTELLON COMPLETO. Integral de z·p(z) dz entre z1 y z2 (momento del pasivo respecto de la
+    superficie del suelo socavado); el momento respecto de la base es esto − z_base·R."""
+    Kp = kp_pasivo(p)
+    gsub = p["gfsat"] - GW
+    return gsub * Kp * (z2 ** 3 - z1 ** 3) / 3 + 2 * p["cf"] * sqrt(Kp) * (z2 ** 2 - z1 ** 2) / 2
+
+
+def _h_frontal_sis(p, para_dentellon=False):
     """Altura (m) del suelo frontal remanente sobre la base del SISTEMA tras la socavación
     de la combinación, SIN recortar: negativa si la socavación baja de la base.
     Corrección  antes se usaba max(hf - s, 0) + hc, que con
@@ -347,9 +488,15 @@ def _h_frontal_sis(p):
     "only the embedment below the greater of these depths shall be considered effective")."""
     hc = p.get("hc", 0.0)
     hfe = p["hf_eff"]
+    s = p.get("scour_comb", p.get("scour_used"))
+    # DENTELLON COMPLETO: con DENT["socav_ee_dent"] = "total", el pasivo del DENTELLON en Evento Extremo
+    # usa la socavación de Resistencia (p_evento_extremo guarda hf_eff_res y scour_res); el resto
+    # (suelo sobre la base, capacidad portante) sigue con la de la combinación.
+    if para_dentellon and DENT["socav_ee_dent"] == "total" and "hf_eff_res" in p:
+        hfe = p["hf_eff_res"]
+        s = p.get("scour_res", s)
     if _is_t(hfe) or float(hfe) > 0.0 or "hf" not in p:
         return clip(hfe, 0.0, None) + hc
-    s = p.get("scour_comb", p.get("scour_used"))
     if s is None:
         return hc
     return float(p["hf"]) - float(s) + hc
@@ -358,6 +505,11 @@ def _h_frontal_sis(p):
 def _hf_sis(p):
     """Suelo frontal remanente sobre la base del sistema (tras socavación), >= 0."""
     return clip(_h_frontal_sis(p), 0.0, None)
+
+
+def _hf_sis_dent(p):
+    """Igual que _hf_sis pero con la socavación que corresponde al pasivo del dentellón (ver DENT)."""
+    return clip(_h_frontal_sis(p, para_dentellon=True), 0.0, None)
 
 
 def resistencia_pasiva(p):
@@ -372,13 +524,29 @@ def resistencia_pasiva(p):
 def resistencia_dentellon(p):
     """Pasivo frente al dentellón bajo la base del sistema (AASHTO 10.6.3.4). La base queda bajo la cota de socavación, así que no se pierde."""
     hd = p.get("hdent", 0.0)
-    h = _h_frontal_sis(p)
+    h = _h_frontal_sis(p, para_dentellon=True)
     if not _is_t(h) and float(h) < 0.0:
         # socavación bajo la base del sistema: solo cuenta la parte del dentellón que sigue
         # enterrada; con desplante >= 1.00 m bajo la socavación no ocurre.
         return _pasivo(p, 0.0, max(hd + float(h), 0.0))
     z1 = clip(h, 0.0, None)
     return _pasivo(p, z1, z1 + hd)
+
+
+def resistencia_dentellon_mom(p):
+    """DENTELLON COMPLETO. (R, M): pasivo nominal del dentellón (igual que resistencia_dentellon) y su
+    momento respecto del nivel de la base del sistema (brazo = profundidad de la resultante bajo la base):
+    M = ∫ z·p dz − z_base·R, con z medido desde el suelo socavado y z_base = z1 (o la altura negativa si
+    la socavación baja de la base)."""
+    hd = p.get("hdent", 0.0)
+    h = _h_frontal_sis(p, para_dentellon=True)
+    if not _is_t(h) and float(h) < 0.0:
+        za, zb, zref = 0.0, max(hd + float(h), 0.0), float(h)
+    else:
+        z1 = clip(h, 0.0, None)
+        za, zb, zref = z1, z1 + hd, z1
+    R = _pasivo(p, za, zb)
+    return R, _pasivo_zp(p, za, zb) - zref * R
 
 
 def capacidad_qn(p, Vtot, Htot, Bp, meyerhof=False):
@@ -506,51 +674,80 @@ def evaluar(p, combo, phis=None, sin_puente=False, pasivo=False):
         Mh = Mh + combo[t] * h * y
         H0 = H0 + cu[t] * h
     B = c["Bt"]
+    phis = phis or dict(phi_tau=1.0, phi_b=1.0, phi_ep=0.0)
+    Rep = resistencia_pasiva(p)
+    if DENT["momento_pasivo"]:                      # DENTELLON COMPLETO: Rd y su momento respecto de la base
+        Rd, Md_pas = resistencia_dentellon_mom(p)
+    else:
+        Rd, Md_pas = resistencia_dentellon(p), 0.0
+    ts = p.get("tipo_suelo", "c-phi")
+
+    def _rtau(Bp):
+        """Resistencia por fricción/cohesión en la base (sin cambios; ahora función de B' para poder
+        recalcularla tras incluir el momento del pasivo)."""
+        if es_roca(p):
+            # Corrección zapata de concreto vaciada sobre ROCA.
+            # La regla de arcillas (min(c·B', 0.5·V), AASHTO 10.6.3.4 p. 10-85) es solo para "footings
+            # that rest on clay" y NO se aplica a roca. Rtau = V·tan(delta) (Ec. 10.6.3.4-2, p. 10-84,
+            # C = 1.0, concreto vaciado contra el terreno), con tan(delta) = el menor entre:
+            #   tan(phi_f): phi del corte directo en roca del EMS, resistencia a lo largo de la
+            #     discontinuidad (AASHTO 10.4.6.4, p. 10-26: "direct shear tests on samples should be
+            #     performed"); C10.6.3.4 (p. 10-84): gobierna la menor entre la resistencia del terreno
+            #     y la de la interfaz;
+            #   0.70: tope de la interfaz concreto masivo / roca sana limpia (Tabla C3.11.5.3-1,
+            #     p. 3-124: delta = 35°, tan(delta) = 0.70).
+            # Sin término de cohesión (la Ec. 10.6.3.4-2 no lo tiene). El RMR / RQD del EMS clasifican el
+            # macizo (10.4.6.4, C10.6.3.2.1, p. 10-83); AASHTO 2020 no da correlación RMR -> phi.
+            Rtau = V * vmin(tan(p["phif"] * RAD), TAN_DELTA_ROCA_MAX)
+        elif ts == "cohesivo":
+            # AASHTO 10.6.3.4 (p. 10-85, Fig. 10.6.3.4-1): el menor entre Su·B' y 0.5·sigma'v·B'
+            Rtau = vmin(p["cf"] * Bp, 0.5 * V)
+        elif ts == "granular":
+            Rtau = V * tan(p["phif"] * RAD)            # AASHTO 10.6.3.4: C = 1.0, phi drenado
+        else:
+            # Corrección (auditoría normativa).
+            # Antes: Rtau = V·tan(phi_f) + c·B', fórmula que no está ni en AASHTO
+            # ni en el Manual MTC. Ahora, para suelo con cohesión medida (c > 0, "c-phi": arcilla CL
+            # de ejemplo con el UU; roca meteorizada o conglomerado cementado), la regla
+            # de AASHTO LRFD 2020, Art. 10.6.3.4 (p. 10-85, Fig. 10.6.3.4-1) para zapatas sobre
+            # arcilla: "the sliding resistance may be taken as the lesser of: the cohesion of the
+            # clay, or one-half the normal stress on the interface between the footing and soil",
+            # q_s = el menor entre Su y 0.5·sigma'v -> Rtau = min(c·B', 0.5·V), con Su = c del ensayo.
+            # SOLO suelo cohesivo; la roca va por la rama es_roca().
+            # El Manual MTC 2018, Art. 2.8.1.1.12.6 (pp. 245-246), tiene el mismo texto. Con c = 0 el
+            # suelo es friccionante: V·tan(phi_f) (Ec. 10.6.3.4-2, p. 10-84). La capacidad portante
+            # sigue con c y phi (10.6.3.1.2a).
+            cf = p["cf"]
+            if _is_t(cf):                              # Monte Carlo: c muestreada
+                Rtau = where(cf > 0, vmin(cf * Bp, 0.5 * V), V * tan(p["phif"] * RAD))
+            else:
+                Rtau = vmin(cf * Bp, 0.5 * V) if cf > 0 else V * tan(p["phif"] * RAD)
+        return Rtau
+
     x0 = (Mv - Mh) / V
     e = B / 2 - x0
     # Correccion  (v2): B' = B - 2|e| (AASHTO 10.6.1.4 / 11.6.3.2). Antes
     # B - 2e: con la resultante hacia el talon (e < 0) daba B' > B (no conservador).
     Bp = clip(B - 2 * abs(e), 1e-6, None)
-    phis = phis or dict(phi_tau=1.0, phi_b=1.0, phi_ep=0.0)
-    Rep = resistencia_pasiva(p)
-    Rd = resistencia_dentellon(p)
-    ts = p.get("tipo_suelo", "c-phi")
-    if es_roca(p):
-        # Corrección  zapata de concreto vaciada sobre ROCA.
-        # La regla de arcillas (min(c·B', 0.5·V), AASHTO 10.6.3.4 p. 10-85) es solo para "footings
-        # that rest on clay" y NO se aplica a roca. Rtau = V·tan(delta) (Ec. 10.6.3.4-2, p. 10-84,
-        # C = 1.0, concreto vaciado contra el terreno), con tan(delta) = el menor entre:
-        #   tan(phi_f): phi del corte directo en roca del EMS, resistencia a lo largo de la
-        #     discontinuidad (AASHTO 10.4.6.4, p. 10-26: "direct shear tests on samples should be
-        #     performed"); C10.6.3.4 (p. 10-84): gobierna la menor entre la resistencia del terreno
-        #     y la de la interfaz;
-        #   0.70: tope de la interfaz concreto masivo / roca sana limpia (Tabla C3.11.5.3-1,
-        #     p. 3-124: delta = 35°, tan(delta) = 0.70).
-        # Sin término de cohesión (la Ec. 10.6.3.4-2 no lo tiene). El RMR / RQD del EMS clasifican el
-        # macizo (10.4.6.4, C10.6.3.2.1, p. 10-83); AASHTO 2020 no da correlación RMR -> phi.
-        Rtau = V * vmin(tan(p["phif"] * RAD), TAN_DELTA_ROCA_MAX)
-    elif ts == "cohesivo":
-        # AASHTO 10.6.3.4 (p. 10-85, Fig. 10.6.3.4-1): el menor entre Su·B' y 0.5·sigma'v·B'
-        Rtau = vmin(p["cf"] * Bp, 0.5 * V)
-    elif ts == "granular":
-        Rtau = V * tan(p["phif"] * RAD)            # AASHTO 10.6.3.4: C = 1.0, phi drenado
-    else:
-        # Corrección (auditoría normativa). Antes: Rtau = V·tan(phi_f) + c·B', fórmula que no está ni en AASHTO
-        # ni en el Manual MTC. Ahora, para suelo con cohesión medida (c > 0, "c-phi": arcilla CL
-        # de ejemplo con el UU; roca meteorizada o conglomerado cementado), la regla
-        # de AASHTO LRFD 2020, Art. 10.6.3.4 (p. 10-85, Fig. 10.6.3.4-1) para zapatas sobre
-        # arcilla: "the sliding resistance may be taken as the lesser of: the cohesion of the
-        # clay, or one-half the normal stress on the interface between the footing and soil",
-        # q_s = el menor entre Su y 0.5·sigma'v -> Rtau = min(c·B', 0.5·V), con Su = c del ensayo.
-        #  SOLO suelo cohesivo; la roca va por la rama es_roca().
-        # El Manual MTC 2018, Art. 2.8.1.1.12.6 (pp. 245-246), tiene el mismo texto. Con c = 0 el
-        # suelo es friccionante: V·tan(phi_f) (Ec. 10.6.3.4-2, p. 10-84). La capacidad portante
-        # sigue con c y phi (10.6.3.1.2a).
-        cf = p["cf"]
-        if _is_t(cf):                              # Monte Carlo: c muestreada
-            Rtau = where(cf > 0, vmin(cf * Bp, 0.5 * V), V * tan(p["phif"] * RAD))
+    Mpas = 0.0 * V
+    Rmov = 0.0 * V
+    if DENT["momento_pasivo"] and float(p.get("hdent", 0.0) or 0.0) > 0.0:
+        # DENTELLON COMPLETO (hueco 2 de la auditoría): el pasivo del dentellón es una reacción DEBAJO de la
+        # base; con la fuerza horizontal hacia el talón su momento respecto de la punta tiene el MISMO sentido
+        # que el de los empujes (volcamiento): x0 = (Mv - Mh - Rmov·brazo)/V. Fuerza movilizada: la que hace
+        # falta, min(φep·Rd, max(H - φτ·Rτ, 0)) ("requerido") o min(φep·Rd, H) ("total").
+        Rtau0 = _rtau(Bp)
+        if DENT["momento_pasivo"] == "total":
+            Rmov = vmin(phis["phi_ep"] * Rd, vmax(Hh, 0.0))
         else:
-            Rtau = vmin(cf * Bp, 0.5 * V) if cf > 0 else V * tan(p["phif"] * RAD)
+            Rmov = vmin(phis["phi_ep"] * Rd, vmax(Hh - phis["phi_tau"] * Rtau0, 0.0))
+        arm = where(Rd > 1e-12, Md_pas / clip(Rd, 1e-12, None), 0.0)
+        Mpas = Rmov * arm
+        Mh = Mh + Mpas
+        x0 = (Mv - Mh) / V
+        e = B / 2 - x0
+        Bp = clip(B - 2 * abs(e), 1e-6, None)
+    Rtau = _rtau(Bp)
     RR = phis["phi_tau"] * Rtau + phis["phi_ep"] * Rd + (phis["phi_ep"] * Rep if pasivo else 0.0)
     q = V / Bp
     if es_roca(p):
@@ -568,20 +765,24 @@ def evaluar(p, combo, phis=None, sin_puente=False, pasivo=False):
     # los factores de inclinación con phi_b pueden ser excesivamente
     # conservadores). La misma función sirve al LRFD y al Monte Carlo.
     # CRITERIO ADOPTADO POR EL AUTOR (sin artículo en AASHTO ni en el Manual MTC; auditoría
-    # normativa , MATRIZ B2 fila 4): restar R_d supone que el dentellón toma su pasivo
+    # normativa): restar R_d supone que el dentellón toma su pasivo
     # antes de que la carga inclinada llegue a la base; se declara como hipótesis de modelación.
     H_inc = vmax(H0 - Rd, 0.0)
     qn = capacidad_qn(p, V0, H_inc, Bp)
     qR = phis["phi_b"] * qn
     return dict(V=V, Mv=Mv, H=Hh, Mh=Mh, x0=x0, e=e, Bp=Bp, B=B, RR=RR, Rtau=Rtau, Rep=Rep,
-                Rd=Rd, q=q, qn=qn, qR=qR, c=c, V0=V0, H0=H0, H_inc=H_inc)
+                Rd=Rd, q=q, qn=qn, qR=qR, c=c, V0=V0, H0=H0, H_inc=H_inc, Mpas=Mpas, Rmov=Rmov)
 
 
 # Auditoría A9: AASHTO 11.5.5 (p. 11-11) remite los estribos a la
 # Tabla 11.5.7-1 (p. 11-17), muros de gravedad y semigravedad: phi_b = 0.55,
-# phi_tau = 1.0, phi_ep = 0.50. Antes: Tabla 10.5.5.2.2-1 (0.45 / 0.85 / 0.50).
-# Este archivo es la única fuente vigente del motor.
-PHI_RES = dict(phi_tau=1.00, phi_b=0.55, phi_ep=0.50)   # AASHTO Tabla 11.5.7-1
+# phi_tau = 1.0. Antes: Tabla 10.5.5.2.2-1 (0.45 / 0.85 / 0.50).
+# CORRECCIÓN DE CITA (verificada en el PDF): la Tabla 11.5.7-1
+# (impresa 11-17, PDF p. 1486) NO tiene fila de pasivo para muros de gravedad/semigravedad; el valor
+# phi_ep = 0.50 sale de la Tabla 10.5.5.2.2-1 (impresa 10-42, PDF p. 1331: "Passive earth pressure
+# component of sliding resistance 0.50"), que el Manual MTC 2018 reproduce en la Tabla 2.8.1.1.12.6-1
+# (p. 247). El valor numérico no cambia.
+PHI_RES = dict(phi_tau=1.00, phi_b=0.55, phi_ep=0.50)   # phi_tau y phi_b: AASHTO Tabla 11.5.7-1; phi_ep: Tabla 10.5.5.2.2-1
 # Auditoría A1: AASHTO 11.5.8 (p. 11-18): en Evento Extremo phi = 1.0, salvo
 # capacidad portante de muros de gravedad y semigravedad, phi_b = 0.80.
 PHI_EXT = dict(phi_tau=1.00, phi_b=0.80, phi_ep=1.00)   # AASHTO 11.5.8
@@ -723,6 +924,8 @@ def p_evento_extremo(p):
     s_ee = p.get("scour_sismo")
     if s_ee is None:
         s_ee = 0.5 * p.get("scour_used", 0.0)
+    q["hf_eff_res"] = p["hf_eff"]               # DENTELLON COMPLETO: lo de Resistencia, para DENT["socav_ee_dent"] = "total"
+    q["scour_res"] = p.get("scour_comb", p.get("scour_used"))
     q["scour_comb"] = s_ee                     # socavación de esta combinación (_h_frontal_sis)
     if "hf" in p:
         q["hf_eff"] = max(p["hf"] - s_ee, 0.0)
@@ -756,7 +959,9 @@ def verificar(p, sin_puente=False):
     out = {}
     for k, cb in COMBOS.items():
         ee = k.startswith("EV_I")
-        ph = factores_resistencia(p, ee)            #  según p["norma"] (defecto AASHTO2020)
+        ph = factores_resistencia(p, ee)            # según p["norma"] (defecto AASHTO2020)
+        if ee and DENT["phi_ep_ext"] is not None:   # DENTELLON COMPLETO: φep fijo en EV I (p. ej. 0.50)
+            ph = dict(ph, phi_ep=float(DENT["phi_ep_ext"]))
         pk = p_evento_extremo(p) if ee else p
         r = evaluar(pk, cb, ph, sin_puente=sin_puente)
         B = r["B"]
@@ -791,7 +996,7 @@ def verificar(p, sin_puente=False):
         # "no aplica: gobierna ..." (el valor queda en DC_q_calc para trazabilidad) y
         # no entra en la envolvente; el diseño sigue sin cumplir por la falla gobernante.
         # CRITERIO ADOPTADO POR EL AUTOR (sin artículo en AASHTO ni en el Manual MTC; auditoría
-        # normativa , MATRIZ B2 fila 4): solo cambia el reporte y el orden de Deb entre
+        # normativa): solo cambia el reporte y el orden de Deb entre
         # diseños infactibles; nunca convierte un "no cumple" en "cumple".
         motivos = []
         if float(r["DC_desl"]) > 1.0 and r["desl_aplica"]:
@@ -837,8 +1042,9 @@ def estados_limite_basha(p, pasivo=True):
     sismo = not (isinstance(p.get("PGA"), (int, float)) and float(p.get("PGA")) == 0.0)
     pk = p_evento_extremo(p) if sismo else p
     r = evaluar(pk, cb, dict(phi_tau=1.0, phi_b=1.0, phi_ep=1.0), pasivo=pasivo)
-    g_sli = (r["Rtau"] + r["Rd"] + (r["Rep"] if pasivo else 0.0)) / r["H"] - 1
-    #  (norma): la función de estado límite usa cargas y resistencias
+    eta = DENT["mc_mov_pasivo"]                      # DENTELLON COMPLETO: movilización del pasivo (C10.6.3.4: ~0.50)
+    g_sli = (r["Rtau"] + eta * r["Rd"] + (eta * r["Rep"] if pasivo else 0.0)) / r["H"] - 1
+    # (norma): la función de estado límite usa cargas y resistencias
     # nominales (phi = 1) con ambas normas; lo que cambia con norma = "MTC2018" es el
     # kh medio (1.0·kh0, ver kh_fac_norma y confiabilidad.muestrear) y, solo en la
     # sensibilidad "literal", el límite de excentricidad en sismo (emax_norma).

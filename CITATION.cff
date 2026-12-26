@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below. Until the article DOI exists, cite this repository (2026)."
 title: "SOCAV HN: software for the optimal design and reliability of cantilever bridge abutments under scour"
-abstract: "Companion software of the manuscript 'Optimal design and reliability of cantilever bridge abutments under scour: Verification of 14 Peruvian abutments' (in preparation, not yet submitted). Scour depth is a design input."
+abstract: "Companion software of the manuscript 'Del tanteo a la optimización: Metaheurísticos para diseñar estribos de puentes peruanos con costo, socavación y confiabilidad' (working title; in preparation, not yet submitted). Scour depth is a design input."
 type: software
-version: "0.1.0"
-date-released: "2026-12-20"
+version: "0.2.0"
+date-released: "2026-12-26"
 license: MIT
 authors:
   - family-names: "Huaman Navarro"

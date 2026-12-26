@@ -2,51 +2,54 @@
 
 ## English
 
-**What it is.** Companion software of the manuscript *"Optimal design and reliability of cantilever bridge abutments under scour: Verification of 14 Peruvian abutments"* (in preparation for *CivilEng*, MDPI; not yet submitted, no DOI). The scour depth of each abutment is an **input**, taken from its technical dossier. The software verifies cantilever abutments (AASHTO LRFD and the Peruvian MTC Bridge Manual), minimizes direct cost with GA, PSO and GWO, and estimates the reliability index by Monte Carlo simulation, in a PyQt5 desktop application. Scour enters the design only as a value computed by a formula of the dossier (e.g. Froehlich, Artamonov, HIRE) or typed in by the user; the software contains no scour-prediction module. GECOTRAN research group, School of Civil Engineering, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Peru.
+**What it is.** Companion software of the manuscript *"Del tanteo a la optimización: Metaheurísticos para diseñar estribos de puentes peruanos con costo, socavación y confiabilidad"* (working title, in Spanish) (in preparation for *CivilEng*, MDPI; not yet submitted, no DOI). The scour depth of each abutment is an **input**, taken from its technical dossier. The software verifies cantilever abutments (AASHTO LRFD and the Peruvian MTC Bridge Manual), minimizes direct cost with GA, PSO and GWO, and estimates the reliability index by Monte Carlo simulation, in a PyQt5 desktop application. Scour enters the design only as a value computed by a formula of the dossier (e.g. Froehlich, Artamonov, HIRE) or typed in by the user; the software contains no scour-prediction module. GECOTRAN research group, School of Civil Engineering, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Peru.
 
 > **Scope.** SOCAV HN is a **research tool**; it does not replace the engineer of record or the hydraulic study.
 
 ### What is NOT included
-- **Data.** The article's data come from technical dossiers and theses of third parties and are not redistributed in this repository because of usage restrictions. Only the software is published. The manuscript's supplementary material carries the runs of the definitive campaign.
-- **Reproducibility.** Without the input data of the dossiers, the article's figures cannot be reproduced with this repository. The software can be run and checked only on the synthetic example.
-- Executables or dossier PDFs.
+- **Data.** The article's data come from technical dossiers of third parties. Neither the data nor the unit prices are redistributed. The manuscript's supplementary material carries the campaign runs as relative costs with anonymous abutment codes.
+- **Reproducibility.** With this repository alone the article's figures **cannot** be reproduced, because the input data are missing. See `PROCEDENCIA.md` for what was checked and how.
+- Executables, dossier PDFs, figure scripts and the supplementary-material builder.
 
-The repository includes a **synthetic example case** `code/socav_hn/backend/motor/datos_ejemplo.py`: a generic abutment with typical, illustrative, **invented** parameters, not corresponding to any dossier, bridge, company, or budget date (default unit prices are illustrative too). It is for testing the software, not for design. **It does not reproduce the article's figures.**
+The repository includes **synthetic example cases** (`code/socav_hn/backend/motor/datos_ejemplo.py`): invented abutments with illustrative prices, not corresponding to any dossier, bridge or company. They are for testing the software, not for design.
 
-### Install and run the example
+### Install and run
 ```bash
 pip install -r requirements.txt            # Python 3.11; torch is needed for the reliability module (CPU is fine)
-cd code/socav_hn
-python ejemplo_verificar.py [--optimizar]  # deterministic check of the synthetic abutment; optional short GA
+cd code/campaign_article
+python prueba_rapida.py                    # quick test of the engine and scripts, no optimization
+cd ../socav_hn
+python ejemplo_verificar.py [--optimizar]  # check of the synthetic abutment; optional short GA
 python main.py                             # GUI (PyQt5)
 ```
-With the synthetic case, the starting design does not pass every check; the GA finds a feasible design. Scripts in `code/analysis/` need the dossier data (see `LEEME_ANALISIS.md`) and were only compiled.
+`code/campaign_article/` holds the scripts of the article (see its `README.md`). `code/analysis/` holds scripts of an earlier, unpublished stage.
 
 ### Limitations, citation, license
-See `LIMITACIONES_CONOCIDAS.md` and `CITATION.cff` (version 0.1.0). Code license: MIT (`LICENSE`). Third-party data are not included in this repository.
+See `LIMITACIONES_CONOCIDAS.md` and `CITATION.cff` (version 0.2.0). Code license: MIT (`LICENSE`). Third-party data are not included in this repository.
 
 ---
 
 ## Español
 
-**Qué es.** Software de acompañamiento del artículo *«Diseño óptimo y confiabilidad de estribos de puentes en voladizo con socavación: Verificación de 14 estribos peruanos»* (en preparación para *CivilEng*, MDPI; aún no enviado, sin DOI). La socavación de cada estribo es un **dato de entrada**, tomado de su expediente técnico. El software verifica estribos en voladizo (AASHTO LRFD y Manual de Puentes del MTC), minimiza el costo directo con GA, PSO y GWO y estima el índice de confiabilidad por simulación de Monte Carlo, en una aplicación de escritorio PyQt5. La socavación entra al diseño solo como un valor calculado con una fórmula del expediente (por ejemplo Froehlich, Artamonov o HIRE) o ingresado por el usuario; el software no contiene ningún módulo de predicción de socavación. Grupo de investigación GECOTRAN, Escuela Profesional de Ingeniería Civil, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Perú.
+**Qué es.** Software de acompañamiento del artículo *«Del tanteo a la optimización: Metaheurísticos para diseñar estribos de puentes peruanos con costo, socavación y confiabilidad»* (en preparación para *CivilEng*, MDPI; aún no enviado, sin DOI). La socavación de cada estribo es un **dato de entrada**, tomado de su expediente técnico. El software verifica estribos en voladizo (AASHTO LRFD y Manual de Puentes del MTC), minimiza el costo directo con GA, PSO y GWO y estima el índice de confiabilidad por simulación de Monte Carlo, en una aplicación de escritorio PyQt5. La socavación entra al diseño solo como un valor calculado con una fórmula del expediente (por ejemplo Froehlich, Artamonov o HIRE) o ingresado por el usuario; el software no contiene ningún módulo de predicción de socavación. Grupo de investigación GECOTRAN, Escuela Profesional de Ingeniería Civil, Universidad Nacional de San Cristóbal de Huamanga (UNSCH), Ayacucho, Perú.
 
 > **Alcance.** SOCAV HN es una **herramienta de investigación**. No sustituye el cálculo ni la revisión de un ingeniero responsable, ni el estudio hidráulico del puente.
 
 ### Qué NO se incluye
-- **Datos.** Los datos del artículo provienen de expedientes técnicos y tesis de terceros y no se redistribuyen en este repositorio por restricciones de uso. Solo se publica el software. El material suplementario del artículo lleva las corridas de la campaña definitiva.
-- Ejecutables ni PDF de expedientes.
-- **Reproducibilidad.** Sin los datos de entrada de los expedientes, las cifras del artículo no se pueden reproducir con este repositorio. El software solo se puede ejecutar y comprobar con el caso sintético.
+- **Datos.** Los datos del artículo provienen de expedientes técnicos de terceros. No se redistribuyen ni los datos ni los precios unitarios. El material suplementario del artículo lleva las corridas de la campaña como costos relativos y con códigos anónimos de estribo.
+- **Reproducibilidad.** Con este repositorio solo **no** se reproducen las cifras del artículo, porque faltan los datos de entrada. En `PROCEDENCIA.md` consta qué se comprobó y cómo.
+- Ejecutables, PDF de expedientes, scripts de figuras y el armador del material suplementario.
 
-Se incluye un **caso de ejemplo sintético** `code/socav_hn/backend/motor/datos_ejemplo.py`: un estribo genérico con parámetros típicos e ilustrativos, **inventados**, que no corresponden a ningún expediente, puente, empresa ni fecha de presupuesto (los precios unitarios por defecto también son ilustrativos). Sirve para probar el software; no sirve para diseñar. **Con él no se reproducen las cifras del artículo.**
+Se incluyen **casos de ejemplo sintéticos** (`code/socav_hn/backend/motor/datos_ejemplo.py`): estribos inventados con precios ilustrativos, que no corresponden a ningún expediente, puente ni empresa. Sirven para probar el software; no sirven para diseñar.
 
 ### Contenido
 ```
 code/
-  socav_hn/        software de escritorio: backend/motor (motor del estribo, GA, PSO, GWO, confiabilidad,
-                   datos_ejemplo.py), backend/orquestador.py, core/, ui/ (PyQt5), ejemplo_verificar.py
-  analysis/        scripts de la campaña y de las pruebas del artículo (requieren los datos de los expedientes; ver LEEME_ANALISIS.md)
-requirements.txt  LIMITACIONES_CONOCIDAS.md  CITATION.cff  LICENSE
+  socav_hn/          motor del estribo (backend/motor), orquestador, core/, interfaz PyQt5 y ejemplo_verificar.py
+  campaign_article/  scripts del artículo: algoritmos, campaña, reajuste, búsqueda aleatoria, comparación estadística,
+                     evaluación de diseños y sensibilidad, prueba rápida
+  analysis/          scripts de una etapa preliminar no publicada
+requirements.txt  LIMITACIONES_CONOCIDAS.md  PROCEDENCIA.md  MANIFIESTO.md  CITATION.cff  LICENSE
 ```
 
 ### Instalación
@@ -55,23 +58,22 @@ Python 3.11. `torch` es necesario para el módulo de confiabilidad (β por Monte
 pip install -r requirements.txt
 ```
 
-### Cómo correr el ejemplo
+### Prueba rápida y ejemplo
 ```bash
-cd code/socav_hn
-# 1. Verificación determinista del estribo del caso sintético (sin interfaz); con --optimizar corre un GA corto
-python ejemplo_verificar.py
-python ejemplo_verificar.py --optimizar
+cd code/campaign_article
+python prueba_rapida.py                  # motor y scripts sobre casos sintéticos, sin optimizar
 
-# 2. Interfaz gráfica (requiere PyQt5); la socavación local se escribe en el Paso 2 «Diseño del estribo»
-python main.py
+cd ../socav_hn
+python ejemplo_verificar.py              # verificación del estribo sintético; con --optimizar corre un GA corto
+python main.py                           # interfaz (PyQt5)
 ```
-También (Linux/macOS: `PYTHONPATH=backend/motor python -c ...`; PowerShell: `$env:PYTHONPATH="backend/motor"`): `python -c "import sys; sys.stdout.reconfigure(encoding='utf-8', errors='replace'); from backend.motor import datos_ejemplo as dp, motor_estribo as m; r=m.verificar(dp.preparar(dp.DER)); print({k:round(float(v['DC_desl']),3) for k,v in r.items()})"`. Las salidas son relaciones demanda/capacidad (≤ 1 cumple) por combinación de carga. Con el caso sintético, el diseño de partida no cumple todas las verificaciones; el optimizador (GA) sí halla un diseño factible. La optimización completa (varias semillas) y el Monte Carlo de β con 10⁶ muestras son largos.
+Con el caso sintético, el diseño de partida no cumple todas las verificaciones.
 
 ### Limitaciones
-Ver `LIMITACIONES_CONOCIDAS.md`. En resumen: el motor no verifica estabilidad global, asentamientos, punzonamiento ni flexocompresión; no considera viento, temperatura, fluencia, contracción ni descenso rápido del agua; no diseña parapeto, cajuela, losa de aproximación ni aleros; β usa variables independientes y socavación determinista. Los scripts de `analysis/` solo se comprobaron por compilación (necesitan los datos de los expedientes).
+Ver `LIMITACIONES_CONOCIDAS.md`. En resumen: el motor no verifica estabilidad global, asentamientos, punzonamiento ni flexocompresión; no considera viento, temperatura, fluencia, contracción ni descenso rápido del agua; no diseña parapeto, cajuela, losa de aproximación ni aleros; β usa variables independientes y socavación determinista. La interfaz usa sus propios GA, PSO y GWO; la campaña del artículo se corrió con `code/campaign_article/`, no con la interfaz.
 
 ### Cómo citar
-Ver `CITATION.cff` (versión 0.1.0). Hasta que exista el DOI del artículo, citar este repositorio (2026). Licencia del código: MIT (`LICENSE`).
+Ver `CITATION.cff` (versión 0.2.0). Hasta que exista el DOI del artículo, citar este repositorio (2026). Licencia del código: MIT (`LICENSE`).
 
 ### Disponibilidad de datos
-Los datos proceden de expedientes técnicos y tesis de terceros y no se redistribuyen por restricciones de uso; solo se publica el software. El material suplementario del artículo lleva las corridas de la campaña definitiva. Contacto: a través del autor de correspondencia del artículo.
+Los datos proceden de expedientes técnicos de terceros y no se redistribuyen; solo se publica el software. El material suplementario del artículo lleva las corridas de la campaña como costos relativos. Contacto: a través del autor de correspondencia del artículo.

@@ -1023,6 +1023,12 @@ def verificar_diseno(caso, n_mc_beta: int = 1_000_000, sin_cimentacion_especial:
             motivos.append("flexión en el dentellón (la sección no admite el acero)")
         if _dd["dc_corte"] > 1.0:
             motivos.append(f"corte en el dentellón (Vu/φVc = {_dd['dc_corte']:.2f})")
+        if not _dd["ok_fis"]:                        # DENTELLON COMPLETO (solo con estructural_completa)
+            motivos.append("fisuración en el dentellón (separación de barras mayor que la máxima, AASHTO 5.6.7)")
+        if _dd["dc_junta"] > 1.0:
+            motivos.append(f"cortante por fricción en la junta dentellón-zapata (Vu/φVni = {_dd['dc_junta']:.2f})")
+        if not _dd["anclaje_ok"]:
+            motivos.append("anclaje del acero del dentellón mayor que el espesor de la zapata")
     if criterio == "confiabilidad" and beta_min < beta_obj:
         motivos.append(f"β mínimo = {beta_min:.2f} < {beta_obj:.1f}")
     if not desplante["cumple"]:

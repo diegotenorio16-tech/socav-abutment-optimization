@@ -1,0 +1,25 @@
+{
+ "nota": "Configuracion de control (configuracion 0 del reajuste).",
+ "algoritmos": {
+  "GA": {
+   "pop": 40,
+   "pc": 0.9205,
+   "b": 0.35,
+   "pm_extra": 0.05,
+   "elite": 2,
+   "pm_gen": 0.1378
+  },
+  "GWO": {
+   "pop": 40,
+   "q": 0.8298
+  },
+  "PSO": {
+   "pop": 40,
+   "w_max": 0.7591,
+   "w_min": 0.4021,
+   "c1": 1.8378,
+   "c2": 1.8378,
+   "vmax_frac": 0.5
+  }
+ }
+}

@@ -1,10 +1,12 @@
 # Limitaciones conocidas
 
 ## Datos y reproducibilidad
-- **Este repositorio no incluye datos de expedientes.** Solo trae un caso de ejemplo sintético (`datos_ejemplo.py`). Las cifras del artículo se obtienen con la base completa, que son datos de terceros y no se redistribuyen; con el ejemplo sintético no se reproducen y cualquier métrica sobre él carece de significado.
-- **Sin los datos de entrada de los expedientes, las cifras del artículo no se reproducen con este repositorio.** Solo se publica el software.
-- Los scripts de `code/analysis/` requieren los datos de los expedientes y solo se comprobaron por compilación. Las tablas auxiliares que relacionan los casos con sus fuentes (y los precios unitarios de los expedientes) se leen de una carpeta externa indicada por `SOCAV_DATOS_EXTERNOS`, que no se publica.
-- Los precios unitarios por defecto del software son ilustrativos y no corresponden a ningún presupuesto.
+- **Este repositorio no incluye datos de expedientes ni sus precios.** Solo trae casos sintéticos.
+- **Con este repositorio solo no se reproduce ninguna cifra del artículo que dependa de los estribos:** verificación de los diseños de partida, costos, dimensiones, factibilidad, índice β y sensibilidad.
+- Con los CSV anonimizados del material suplementario (no incluidos aquí) `code/campaign_article/comparacion_estadistica.py` rehace las diferencias de mediana entre algoritmos, la A de Vargha y Delaney y la comparación con la búsqueda aleatoria. Los valores p de Wilcoxon **no** salen de los costos relativos.
+- No se incluyen los scripts de figuras ni el armador del material suplementario, que leen archivos privados.
+- Los scripts de `code/analysis/` son de una etapa preliminar no publicada, necesitan datos que no se publican y no corresponden a las cifras del artículo.
+- Los precios unitarios por defecto del software son ilustrativos.
 
 ## Socavación
 - El software no contiene ningún módulo de predicción de socavación. La socavación entra al diseño solo como un valor calculado con la fórmula del expediente (por ejemplo Froehlich, Artamonov o HIRE) o ingresado por el usuario: la socavación local en el campo «Socavación local» del Paso 2 y la general en su campo; la total de diseño es la suma.
@@ -12,6 +14,7 @@
 - La socavación se trata como determinista; el software no la verifica ni la corrige.
 
 ## Motor de diseño del estribo
+- El motor modela el dentellón de forma completa por omisión. Quedan criterios propios, sin fuente leída, que el código lista en `DENT_PENDIENTES_DE_FUENTE` (`motor_estribo.py`); entre ellos, la fisuración del dentellón se calcula pero no restringe. `SOCAV_DENTELLON=original` activa el modelo anterior.
 - No verifica estabilidad global del conjunto estribo-relleno-terreno, asentamientos, punzonamiento ni flexocompresión.
 - No considera viento sobre la superestructura, temperatura, fluencia, contracción ni descenso rápido del agua en el relleno; no diseña parapeto, cajuela, losa de aproximación ni aleros.
 - La presión de servicio se compara con la presión admisible del estudio de suelos: criterio de capacidad, no de deformación.

@@ -1,0 +1,25 @@
+{
+ "nota": "Elegidos por el reajuste con poblacion 90; usados en la campana.",
+ "algoritmos": {
+  "GA": {
+   "pop": 90,
+   "pc": 0.732,
+   "b": 0.35,
+   "pm_extra": 0.05,
+   "elite": 2,
+   "pm_gen": 0.0667
+  },
+  "GWO": {
+   "pop": 90,
+   "q": 0.5864
+  },
+  "PSO": {
+   "pop": 90,
+   "w_max": 0.804,
+   "w_min": 0.4768,
+   "c1": 1.7019,
+   "c2": 1.7019,
+   "vmax_frac": 0.5
+  }
+ }
+}

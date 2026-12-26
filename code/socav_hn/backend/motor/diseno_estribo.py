@@ -148,21 +148,33 @@ def dentellon_detalle(p):
     hd = float(p.get("hdent", 0.0) or 0.0)
     bd = float(p.get("bdent", 0.0) or 0.0)
     out = dict(hdent=hd, bdent=bd, Rd=0.0, Mu=0.0, As_flex=0.0, As_min=0.0, As_temp=0.0, As_prin=0.0,
-               l_dh=0.0, ext_gancho=0.0, L_barra_v=0.0, kg=0.0, V_exc=0.0, enc_m2=0.0, flex_ok=True, dc_corte=0.0)
+               l_dh=0.0, ext_gancho=0.0, L_barra_v=0.0, kg=0.0, V_exc=0.0, enc_m2=0.0, flex_ok=True, dc_corte=0.0,
+               ok_fis=True, ok_fis_calculada=True, dc_junta=0.0, anclaje_ok=True, entib_m2=0.0, Vu=0.0, As_prov=0.0, s_barra=0.0)
     if hd <= 0 or bd <= 0:
         return out
     fc = float(p.get("fc", 210.0)); fy = float(p.get("fy", 4200.0))
-    Kp = 1.0 if p.get("tipo_suelo") == "cohesivo" else float(m.kp_rankine(p["phif"]))
+    cfgd = m.DENT
+    Kp = float(m.kp_pasivo(p))                 # DENTELLON COMPLETO: Rankine (original) o Coulomb δ <= φ/2
     gsub = float(p["gfsat"]) - m.GW
     c2 = 2 * float(p["cf"]) * math.sqrt(Kp)
     best = (0.0, 0.0)
-    for pk in (p, m.p_evento_extremo(p)):
-        z1 = float(m._hf_sis(pk)); z2 = z1 + hd
+    est_ = {}
+    for tag, pk in (("res", p), ("ext", m.p_evento_extremo(p))):
+        z1 = float(m._hf_sis_dent(pk)); z2 = z1 + hd
         Rd = gsub * Kp * (z2 ** 2 - z1 ** 2) / 2 + c2 * hd
         Md = gsub * Kp * ((z2 ** 3 - z1 ** 3) / 3 - z1 * (z2 ** 2 - z1 ** 2) / 2) + c2 * hd ** 2 / 2
+        est_[tag] = (Rd, Md)
         if Md > best[1]:
             best = (Rd, Md)
     Rd, Mu = best
+    if cfgd["estructural_completa"]:
+        # DENTELLON COMPLETO: γ sobre el pasivo nominal (Resistencia γEH = 1.50 de COMBOS; EV I 1.00) y los
+        # máximos de momento y de cortante de cada estado por separado (conservador).
+        gR, gE = float(cfgd["gamma_dent_res"]), float(cfgd["gamma_dent_ext"])
+        Mu_res, Mu_ev = gR * est_["res"][1], gE * est_["ext"][1]
+        Vu_t = max(gR * est_["res"][0], gE * est_["ext"][0])
+        Ms_t = est_["res"][1]                    # Servicio I: pasivo nominal de Resistencia, γ = 1.0
+        Rd, Mu = max(est_["res"][0], est_["ext"][0]), max(Mu_res, Mu_ev)
     h_cm = bd * 100
     d = h_cm - REC_DENT - m.DB[DB_DENT] / 2
     As_f = m.as_flexion(Mu, 100, d, fc, fy, 0.9) if Mu > 0 else 0.0
@@ -185,10 +197,35 @@ def dentellon_detalle(p):
     dv = max(d - a_ / 2, 0.9 * d, 0.72 * h_cm)
     Vc, _b = m.cortante_general(Rd, Mu, As_p, dv, fc)
     dc_corte = Rd / (0.9 * Vc) if Vc > 0 else 99.0
+    ok_fis, dc_junta, anclaje_ok, Vu_o, As_prov_o, s_o = True, 0.0, True, Rd, 0.0, 0.0
+    ok_fis_calc = True
+    if cfgd["estructural_completa"]:
+        # DENTELLON COMPLETO. Sección del dentellón como la pantalla/zapata (m._seccion): acero por flexión en
+        # Resistencia (φ 0.90, γ·Rd) y Evento Extremo (φ 1.00), mínimo 5.6.3.3, espaciamiento en múltiplos de
+        # 5 cm, cortante general 5.7.3.4.2 y control de fisuración con el momento de Servicio I.
+        sec = m._seccion(Mu_res, Mu_ev, Ms_t, Vu_t, h_cm, REC_DENT, DB_DENT, fc, fy)
+        flex_ok = bool(flex_ok and sec["s"] >= 0.05 and np.isfinite(sec["As_req"]))
+        As_p = max(float(sec["As_prov"]), As_t)
+        kg = 0.785 * 1.10 * ((As_p + As_t) * Lv + 2 * As_t * hd)
+        dc_corte = Vu_t / sec["phiVc"] if sec["phiVc"] > 0 else 99.0
+        ok_fis_calc = bool(sec.get("ok_fis", True))      # la fisuración siempre se calcula (informativa)
+        ok_fis = ok_fis_calc if cfgd.get("fisuracion_dent", True) else True   # restringe solo si fisuracion_dent (apagada en el preset completo)
+        Vu_o, As_prov_o, s_o = Vu_t, float(sec["As_prov"]), float(sec["s"])
+        # cortante por fricción en la junta dentellón-zapata (AASHTO 5.7.4.3-3: Vni = c·Acv + μ·(Avf·fy + Pc),
+        # con Pc = 0 por ser conservador; límites K1·f'c·Acv y K2·Acv; φ = 0.90). Valores de 5.7.4.4.
+        KSI = 70.307                                   # kg/cm2 por ksi
+        c_, mu_, K1, K2 = {"no_rugosa": (0.075, 0.6, 0.2, 0.8), "rugosa": (0.24, 1.0, 0.25, 1.5),
+                           "monolitica": (0.40, 1.4, 0.25, 1.5)}[cfgd["junta"]]
+        Acv = h_cm * 100.0                              # cm2 por metro de estribo
+        fy_j = min(fy, 60.0 * KSI)
+        Vni = min(c_ * KSI * Acv + mu_ * As_p * fy_j, K1 * fc * Acv, K2 * KSI * Acv) / 1000.0   # t/m
+        dc_junta = Vu_t / (0.9 * Vni) if Vni > 0 else 99.0
+        anclaje_ok = bool(l_dh + REC_DENT / 100.0 <= float(p.get("D", 99.0)))
     out.update(Rd=Rd, Mu=Mu, As_flex=As_f, As_min=As_m, As_temp=As_t, As_prin=As_p, l_dh=l_dh, ext_gancho=ext,
-               L_barra_v=Lv, kg=kg, V_exc=bd * hd,
+               L_barra_v=Lv, kg=kg, V_exc=(bd + 2 * float(cfgd["dent_sobreancho"])) * hd,
                enc_m2=(2 * hd if bool(p.get("encofrar_dentellon", ENCOFRAR_DENTELLON)) else 0.0),
-               flex_ok=flex_ok, dc_corte=dc_corte)
+               flex_ok=flex_ok, dc_corte=dc_corte, ok_fis=ok_fis, ok_fis_calculada=ok_fis_calc, dc_junta=dc_junta, anclaje_ok=anclaje_ok,
+               entib_m2=2 * hd, Vu=Vu_o, As_prov=As_prov_o, s_barra=s_o)
     return out
 
 
@@ -210,11 +247,21 @@ def costo(p, est=None):
                           + 2 * as_temp(p["B"], p["D"], fy) * p["B"]) + dent["kg"]
     z_c = p["z_base"] - hc
     Vexc = (Bt + 1.0) * max(Z_TERRENO - z_c, 0) + dent["V_exc"]
+    # DENTELLON COMPLETO: partidas propias de la zanja (0 por defecto = igual que antes). [N] sin precio del
+    # expediente: dent_excav_factor (>1: excavar bajo agua / en cauce) y dent_entibado_pu (S/ por m2 de pared).
+    _cd = m.DENT
+    extra_dent = 0.0
+    if _cd["dent_excav_factor"] != 1.0:
+        extra_dent += dent["V_exc"] * (PU["excav"] + PU["elimin"]) * (float(_cd["dent_excav_factor"]) - 1.0)
+    if _cd["dent_entibado_pu"] and dent["V_exc"] > 0:
+        extra_dent += dent["entib_m2"] * float(_cd["dent_entibado_pu"])
     Vrel = (g["Ltal"] - p["t2"] + ov) * Hs
     c = dict(concreto_zapata=Vz * PU["conc_zap"], concreto_pantalla=Vp * PU["conc_pant"],
              ciclopeo=Vcc * PU["ciclopeo"], acero=kg * PU["acero"],
              encofrado=2 * Hs * PU["enc_pant"] + (2 * p["D"] + dent["enc_m2"]) * PU["enc_zap"],
              excavacion=Vexc * (PU["excav"] + PU["elimin"]), relleno=Vrel * PU["relleno"])
+    if extra_dent:
+        c["dentellon_zanja_extra"] = extra_dent
     c["total"] = sum(c.values())
     c["vol_concreto"] = Vz + Vp
     c["vol_ciclopeo"] = Vcc
@@ -327,6 +374,11 @@ def evaluar_diseno(q, beta=True, n_mc=N_MC_GA, seed=7):
         if not dd["flex_ok"]:
             viol += 0.5
         viol += max(dd["dc_corte"] - 1.0, 0.0)
+        if not dd["ok_fis"]:                       # DENTELLON COMPLETO (solo con estructural_completa)
+            viol += 0.2
+        viol += max(dd["dc_junta"] - 1.0, 0.0)
+        if not dd["anclaje_ok"]:
+            viol += 0.5
     info = dict(dc=w, dc_lab=lab)
     if beta and viol == 0:
         b = cf.betas(q, n=n_mc, seed=seed, lote=n_mc)
